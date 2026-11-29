@@ -305,19 +305,21 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 
 AI 用**一条消息**集中收集写作前需要的全部信息，不再多轮往返：
 
+> 单选/多选的选项统一写成“中文标签（English 枚举）”，例如 `没听过（none）`；英文课程按语言本地化，English 枚举仍在括号里。metadata 只存 English 枚举。
+
 - **保存位置（每次生成都问）**：默认提议配置中的默认目录，可指定其他路径。这一项**必问**：即使在没有图形选择框的终端 Agent（如 Reasonix、Claude Code、Codex）里，AI 也会以纯文本形式问出，回车即采用默认目录
 - **教程 slug**：AI 会由主题推导一个 kebab-case 短名称并**展示给你确认**——它是目录名和教程的永久标识，你此后靠它调用其他所有操作
 - **知识画像三问（第一次生成新课程必问，可用默认；续写不再问）**：
-  - **编程经验**：`novice`（没写过/只会照抄）、`beginner`（会基础语法，能写小脚本）、`intermediate`（能独立写小项目）、`advanced`（能维护生产项目）、`expert`（能设计系统/教别人）；默认 `beginner`。
-  - **项目领域掌握度**：AI 按主题提议 3–8 个领域（可增删改名），你为每项选 `none` / `heard` / `follow` / `use` / `teach`。
-  - **术语解释策略**：`all`（所有技术术语首次出现都解释）/ `new-areas`（只解释不熟领域，默认）/ `on-request`（不主动解释，你问再讲）。
+  - **编程经验**：没写过/只会照抄（`novice`）、会基础语法，能写小脚本（`beginner`）、能独立写小项目（`intermediate`）、能维护生产项目（`advanced`）、能设计系统/教别人（`expert`）；默认 `beginner`。
+  - **项目领域掌握度**：AI 按主题提议 3–8 个领域（可增删改名），你为每项选：没听过（`none`）、听过但说不清（`heard`）、能看懂示例但不能独立写（`follow`）、能独立用（`use`）、能教别人/能设计（`teach`）。
+  - **术语解释策略**：所有技术术语首次出现都解释（`all`）/ 只解释不熟领域（`new-areas`，默认）/ 不主动解释、你问再讲（`on-request`）。
   - 答案写入 `experience_level` 与 `learner_profile`；旧课程缺失时按原字段推断，不强制补问。
-- **主题新颖度**：这个主题对你是全新领域、有相邻经验、还是已经熟悉？（记录为 `topic_novelty`，默认按经验水平推断；它决定检索预算、地基章节、标注与概念锚定的深度）
-- **语气（voice）**：列出可选语气供你选择——`plainspoken`（默认，平实精确）、`companion`（陪伴式）、`craftsman`（工匠式），或你用 `/lathe 语气` 创建的自定义 voice。不选即用默认 `plainspoken`（此时不加载任何额外文件）；选了非默认项才会按需加载对应规范
+- **主题新颖度**：全新领域（`new`）/ 有相邻经验（`adjacent`）/ 已经熟悉（`familiar`）？（记录为 `topic_novelty`，默认按经验水平推断；它决定检索预算、地基章节、标注与概念锚定的深度）
+- **语气（voice）**：列出可选语气供你选择——平实精确（`plainspoken`，默认）、陪伴式（`companion`）、工匠式（`craftsman`），或你用 `/lathe 语气` 创建的自定义 voice。不选即用默认 `plainspoken`（此时不加载任何额外文件）；选了非默认项才会按需加载对应规范
 - **澄清问题**（仅在主题宽泛时出现，最多一个）
 - **仓库**：是否针对特定代码仓库（URL 和分支）
 - **工具链版本与学习目标**：如 *"我将基于 **Go 1.22** 来写——可以吗？"*；同时 AI 会基于主题与你的回答提炼一句可评估的**学习目标**（`goal`）一并请你确认——它是后续续写时"目标达成回顾"与收尾完结的判定基准
-- **知识清单策略（三选一）**：① 自动生成完整清单（默认）；② 使用你在消息中粘贴或指定路径的清单；③ 自动生成后与你的清单合并、拆分并去重。外部文件只在导入时读取，导入后 `_lathe/knowledge-points.md` 是唯一知识点事实源。外部表若有 `短标题` 列，导入时优先使用；没有就按 `知识点` 原文压缩到 ≤60 字
+- **知识清单策略（三选一）**：① 自动生成完整清单（`auto`，默认）；② 使用你在消息中粘贴或指定路径的清单（`user`）；③ 自动生成后与你的清单合并、拆分并去重（`merge`）。外部文件只在导入时读取，导入后 `_lathe/knowledge-points.md` 是唯一知识点事实源。外部表若有 `短标题` 列，导入时优先使用；没有就按 `知识点` 原文压缩到 ≤60 字
 
 对知识画像未作答时，AI 会按 `beginner` + 空领域 + `new-areas` 处理并告知；其他项未答时采用合理默认值，不再追问。若同时给了粘贴清单和外部路径，AI 会先请你选择一个用户清单来源，避免重复导入。
 
@@ -1021,15 +1023,19 @@ AI：教程默认存储在 ~/others/lathe_tutorials/，要使用其他位置吗�
 AI：已创建配置。开始前请一次性确认几件事：
     1. 本教程将保存到 ~/others/lathe_tutorials/（默认目录），要换个位置吗？
     2. 知识画像三问：
-       a. 编程经验——novice / beginner / intermediate / advanced / expert？
+       a. 编程经验——没写过/只会照抄（novice）、会基础语法（beginner）、
+          能独立写小项目（intermediate）、能维护生产项目（advanced）、
+          能设计系统/教别人（expert）？
        b. 这个项目涉及 Go 语言、分布式系统、Raft 协议；每项你觉得：
-          none 没听过 / heard 听过 / follow 能看懂 / use 能独立用 / teach 能教？
-       c. 术语解释：all / new-areas（默认）/ on-request？
+          没听过（none）/ 听过但说不清（heard）/ 能看懂示例（follow）/
+          能独立用（use）/ 能教别人（teach）？
+       c. 术语解释：所有术语都解释（all）/ 只解释不熟领域（new-areas，默认）/
+          不主动解释、问了再讲（on-request）？
     3. 这个教程是独立教程，还是针对特定仓库？
     4. 我将基于 Go 1.22 来写；学习目标定为"掌握 Raft 核心机制（Leader 选举、
        日志复制、安全性）并用 Go 从零实现"——可以吗？
 
-用户：默认位置；Go 用 use，分布式系统 heard，Raft 协议 none；术语 new-areas；
+用户：默认位置；Go 能独立用（use），分布式系统听过（heard），Raft 协议没听过（none）；术语只解释不熟领域（new-areas）；
       独立教程，Go 1.22 和学习目标都可以
 
 AI：（研究主题中...查阅了 Raft 论文、Go 标准库文档等来源，
@@ -1235,9 +1241,9 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 | `parts`   | 已有的部分文件列表（含 `part-NN-review.md` 复习材料）  |
 | `part_versions` | 每个部分**当初是用哪个技能版本写的**。旧教程被新版续写一次后 `lathe_version` 会升级、丢掉这个信息，检查脚本靠它把新版本才有的约束对历史部分自动降级 |
 | `language` | 教程正文语言（如 `zh-CN`、`en`），续写/提问自动沿用       |
-| `experience_level` | 通用编程经验：`novice` / `beginner` / `intermediate` / `advanced` / `expert`；旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 读取。驱动“概念锚定”的类比深度；**续写读取，不重新询问** |
-| `topic_novelty` | 主题新颖度：`new` / `adjacent` / `familiar`。驱动检索预算、地基章节、标注与概念锚定；与读者掌握度分开；**续写读取，不重新询问** |
-| `learner_profile` | **可选**项目知识画像：`domains`（领域 → none/heard/follow/use/teach）、`assumed_knowledge`、`term_explanation`（all/new-areas/on-request）。缺失时按 `experience_level` 推断，不强制补问 |
+| `experience_level` | 通用编程经验：没写过/只会照抄（`novice`）/ 会基础语法（`beginner`）/ 能独立写小项目（`intermediate`）/ 能维护生产项目（`advanced`）/ 能设计系统或教别人（`expert`）；旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 读取。驱动“概念锚定”的类比深度；**续写读取，不重新询问** |
+| `topic_novelty` | 主题新颖度：全新领域（`new`）/ 有相邻经验（`adjacent`）/ 已经熟悉（`familiar`）。驱动检索预算、地基章节、标注与概念锚定；与读者掌握度分开；**续写读取，不重新询问** |
+| `learner_profile` | **可选**项目知识画像：`domains`（领域 → 没听过/听过/能看懂/能独立用/能教）、`assumed_knowledge`、`term_explanation`（所有术语都解释/只解释不熟领域/问了再讲）。缺失时按 `experience_level` 推断，不强制补问 |
 | `course_plan` | Part 级叙事大纲（2–12 项，每项 `{part, title, goal, prerequisites}`）。**不绑定知识点**，不放知识点 ID、状态或排队项；每次选点后可改写。2 项只用于确实只需两次学习 session 的小课程 |
 | `changed_interfaces` | 跨部分活跃接口变更清单。每项 `{file, symbol, from, to, call_sites, supersedes, part}`；最多 8 条，旧项归档到 `_lathe/research.md`；无变化时为空数组 |
 | `style_anchor` | 风格标杆主锚点 id（如 `nystrom`、`sam-who`）。续写沿用，避免重复加载标杆表 |
