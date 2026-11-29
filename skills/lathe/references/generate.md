@@ -15,12 +15,12 @@
 ## 协议
 
 1. **解析配置并确认保存位置。** 按 SKILL.md 解析 `~/.lathe/config.json`。每次生成都展示默认基础目录并确认；不得静默采用。
-2. **一轮分组提问。** 一次收集保存位置、slug、经验水平、主题新颖度、voice、至多一个澄清问题、仓库、工具版本、学习目标，以及“知识清单策略”三选一。除保存位置外均给建议值并标 `[默认]`。
+2. **一轮分组提问。** 一次收集保存位置、slug、知识画像三问、主题新颖度、voice、至多一个澄清问题、仓库、工具版本、学习目标，以及“知识清单策略”三选一。保存位置与知识画像必须问；其余给建议值并标 `[默认]`，用户可说“默认”。
 3. **检查冲突。** 在研究前检查 `<保存位置>/<slug>/` 和 `tutorial_paths[slug]`；已有课程绝不覆盖，让用户选择改 slug、改为续写或取消。
 4. **确定语言与主锚点。** 语言按 SKILL.md；主锚点从速查表选一个 id。默认 `plainspoken` 不读 voice.md。
 5. **先研究。** 按 writing-core.md 的 `topic_novelty` 预算研究主题，锁定版本并建立关键事实覆盖。
 6. **建立完整知识点池与叙事大纲。** 根据主题、目标、研究结果和清单策略，先形成覆盖完整学习目标的知识点集合，按学习依赖和推荐顺序逐行写入 canonical 表（**行序就是默认选点顺序**）。再写 2–12 项 `course_plan` 作为叙事大纲；每个大纲项只含 part、标题、目标、前置，**不写任何知识点 ID，也不把点分配到 Part**。
-7. **选择 part-01。** 按 knowledge-ledger.md 的优先级与 writing-core.md 的配额，从**全池**选出 part-01；候选不足 4 时不凑数，地基/承接按各自额度。选点依据要写进计划：用户目标、读者水平、本次可交付的代码里程碑、池中行序、到期承诺。若导入条目备注含 `深度=做/讲/知`，保留该深度并按 writing-core.md 的三档标准写作；`知` 优先 `mergeable` 或 `foundation`，不要自动升格为完整构建章。其余点保持 `planned`，本次新增/承诺装不下的可改 `queued`；不要塞进 `next_hook`。
+7. **选择 part-01。** 按 knowledge-ledger.md 的优先级与 writing-core.md 的配额，从**全池**选出 part-01；候选不足 4 时不凑数，地基/承接按各自额度。选点依据要写进计划：用户目标、知识画像、本次可交付的代码里程碑、池中行序、到期承诺。若导入条目备注含 `深度=做/讲/知`，保留该深度并按 writing-core.md 的三档标准写作；`知` 优先 `mergeable` 或 `foundation`，不要自动升格为完整构建章。其余点保持 `planned`，本次新增/承诺装不下的可改 `queued`；不要塞进 `next_hook`。
 8. **写前确认。** 展示完整 `course_plan` 叙事大纲、清单归一化/去重结果、part-01 选点与**选点依据**、未选候选及原因、章数与闸门结果，等待用户确认。生成时不可用“直接写”或 `--no-confirm` 跳过。
 9. **写入新布局。** 创建 `_lathe/`，写根目录 `part-01.md`、`_lathe/metadata.json` 与 `_lathe/knowledge-points.md`（七列）；正文按 writing-core.md 结构，在 H1 后插入未验证横幅，写清结束状态、下一部分起始状态、非目标、练习承接和未选候选。不得回写或预写其他 Part。
 10. **自检与试跑。** 文件落盘后执行 writing-core.md 的两轮自检，并运行 `part_lint.py`、`trial_run.py --run`、`ledger_check.py <COURSE_DIR> --receipt part-01.md --structure` 和 `--continuity`。命令都传课程根目录；失败先修再交付。
@@ -29,12 +29,17 @@
 
 ## 一轮分组提问
 
-用一条消息列出以下项目。用户回复“可以”即采用所有默认值；只追问被明确否定的项。
+用一条消息列出以下项目。用户回复“可以”即采用所有默认值；知识画像未答时按 `beginner` + 空领域 + `new-areas` 处理，只追问被明确否定的项。
 
 1. **保存位置：** 展示 config 默认目录，必须取得答复。
 2. **slug：** 提议 kebab-case 永久标识并确认。
-3. **经验水平：** `beginner` / `familiar` / `experienced`；默认 `familiar`。
-4. **主题新颖度：** `new` / `adjacent` / `familiar`；默认按经验映射，无法判断取更高新颖度。
+3. **知识画像三问（第一次生成新课程必问；续写不重复问）：**
+   - **a. 编程经验（5 选 1）：** `novice`（没写过/只会照抄）、`beginner`（会基础语法，能写小脚本）、`intermediate`（能独立写小项目）、`advanced`（能维护生产项目）、`expert`（能设计系统/教别人）。默认 `beginner`，不默认假设用户有经验。
+   - **b. 项目领域掌握度：** 根据主题先提议 3–8 个领域（用户可增删改名），逐项让用户选 `none` / `heard` / `follow` / `use` / `teach`。领域名不是固定枚举，随项目变化；用户说“默认”时留空，后续按 `experience_level` 保守解释。
+   - **c. 术语解释策略：** `all`（所有技术术语首次出现都解释）/ `new-areas`（只解释 `none`/`heard`/`follow` 领域，默认）/ `on-request`（不主动解释，用户问再讲）。
+   - 三问合并进同一轮消息，不要拆成多轮；答案写入 `experience_level` 与 `learner_profile`。用户明确说“默认”时：`experience_level=beginner`、`domains={}`、`term_explanation=new-areas`。
+   - **旧课程续写**不强制补问；缺 `learner_profile` 时按 `experience_level` 推断（`topic_novelty` 只影响地基/研究）。
+4. **主题新颖度：** `new` / `adjacent` / `familiar`；默认按经验映射，无法判断取更高新颖度。它只影响研究与地基，不替代知识画像。
 5. **voice：** `plainspoken` `[默认]`、`companion`、`craftsman` 或自定义。
 6. **澄清问题：** 主题确实含糊时最多一个；否则“无需补充” `[默认]`。
 7. **仓库：** URL 与分支；独立课程为“无” `[默认]`。
@@ -69,13 +74,14 @@
 
 写前计划确认（part-01）
 ① 清单：自动 / 用户 / 合并；归一化与去重 …
-② 选点依据：用户目标 … ｜ 读者水平 … ｜ 可交付代码里程碑 … ｜ 池中行序 … ｜ 到期承诺 …
+② 选点依据：用户目标 … ｜ 知识画像 … ｜ 可交付代码里程碑 … ｜ 池中行序 … ｜ 到期承诺 …
 ③ 本部分讲：<ID 列表>（构建 N / 配额；少于 4 说明候选耗尽；地基 F；承接 C；总章 T / 上限）
 ④ 未选候选与原因：<池中行序前几条；为什么这次不讲>
 ⑤ 闸门/大纲调整：<仅触发时>
+⑥ 读者画像与术语策略：编程经验 <...>；领域掌握度 <...>；术语策略 <all/new-areas/on-request>；本部分需解释的术语 → 首次出现章节 → 定义方式
 ```
 
-确认后才创建目录和正文。用户调整大纲时只改 `course_plan`，**不要**去改知识表的 Part 字段（0.7.0 已没有这个字段）；点的优先级由行序和承诺表达。
+确认后才创建目录和正文。用户调整大纲时只改 `course_plan`，**不要**去改知识表的 Part 字段（当前 schema 已没有这个字段）；点的优先级由行序和承诺表达。
 
 ## 写入文件
 
@@ -93,7 +99,7 @@
 
 ### `_lathe/metadata.json`
 
-按 `<SKILL_DIR>/assets/metadata.template.json` 的完整字段写入；字段语义见 `metadata.md`，不在本文件复制 schema。生成时读模板，续写只读现有 metadata。生成时至少确保：当前技能版本、`parts: ["part-01.md"]`、`part_versions`、2–12 项 `course_plan`、`status: "unverified"`、写作约束、来源、空或真实的接口变更，以及可从正文/知识表重建的 continuity。`verify_workspace` 使用规范规定的新布局路径；不要添加任何点级状态、ID 或练习承接镜像。
+按 `<SKILL_DIR>/assets/metadata.template.json` 的完整字段写入；字段语义见 `metadata.md`，不在本文件复制 schema。生成时读模板，续写只读现有 metadata。生成时至少确保：当前技能版本、`parts: ["part-01.md"]`、`part_versions`、2–12 项 `course_plan`、`status: "unverified"`、写作约束、来源、空或真实的接口变更、知识画像 `learner_profile`（含 `domains` / `assumed_knowledge` / `term_explanation`），以及可从正文/知识表重建的 continuity。`verify_workspace` 使用规范规定的新布局路径；不要添加任何点级状态、ID 或练习承接镜像。
 
 ### `_lathe/knowledge-points.md`
 

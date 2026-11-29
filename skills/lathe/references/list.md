@@ -79,7 +79,7 @@
 1. **定位、判定布局并读取。** 按 `<SKILL_DIR>/SKILL.md`“教程位置与双布局”找到该教程根目录，先按无参数分支第 2 步检查两处 metadata 与混放辅助文件；布局正常时只读取当前布局的 metadata、canonical ledger 和 verify result。slug 不存在时列出 config 中已知的全部 slug 及其位置供用户选择，并提示 `/lathe 扫描` 可登记未被识别的教程。**metadata 缺失但目录存在时**，按 `<SKILL_DIR>/references/metadata.md` 的自愈规则只展示布局线索与可推断信息并建议重建；混合布局只报告冲突，不跨布局读取。同样**不读取 part 全文**，取标题按无参数分支第 2 步的优先级。
 2. **展示详细状态**：
    - 标题、主题、编程语言、创建时间、正文语言、voice、模型、所在目录；
-   - 学习目标（`goal`）、读者水平（`experience_level`）、风格锚点（`style_anchor`）、生成版本（`lathe_version`）——字段存在时展示，缺失则省略（不推断、不写入）；
+   - 学习目标（`goal`）、读者水平（`experience_level`）、知识画像（`learner_profile` 的领域数与术语策略）、风格锚点（`style_anchor`）、生成版本（`lathe_version`）——字段存在时展示，缺失则省略（不推断、不写入）；
    - `parts` 列表（逐个文件名，附各部分的一级标题和逐部分验证结果；逐部分状态按无参数分支第 2 步的“内容变更检测”规则展示）；
    - 标签、来源数量；
    - 仓库/分支/本地项目路径/锁定工具版本（如有）；

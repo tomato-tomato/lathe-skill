@@ -10,7 +10,7 @@ Lathe 是一套面向 LLM 编码助手的**动手实践型教程生成技能体�
 >
 > **v0.5.4 的优化：讲透优先 + 验证/续写补强**——配额只约束知识点数量，不再限制解释长度、类比句数、标注总数或代码行数；代码块区分 `runnable` / `fragment` / `exercise` / `text` / `output` / `expected_failure`；验证支持增量/全量、改动面预检、代码块结构预检、级联失效与预期失败；续写强制核对下一部分契约与 `course_plan`，并自查旧接口签名。新增 `changed_interfaces`、`open_threads` 归档、未验证横幅与 `_needs_backfill`；单部分正文/单块过大时优先拆分，不压缩解释。**旧教程无需强制迁移**；未标记代码块仍按 `runnable` 处理，旧片段/`...` 若被验证误判，补 `fragment` 标记即可。
 >
-> **v0.7.1 的更新：代码块类型标记移出 info string。** `ts runnable`、`bash runnable file=...` 这类围栏在部分渲染器里会把类型串显示成代码块标签，读者复制代码时也会带走。现在类型写在 fence 上方**单独一行**：`[//]: # (lathe <类型> [文件路径])`——链接引用定义，渲染零输出；围栏只留语言名。**标记行前必须有空行**，否则会被并进上一段、渲染成可见链接。旧文档的 info string 写法仍可解析。
+> **v0.7.1 的更新：代码块类型标记移出 info string。** `ts runnable`、`bash runnable file=...` 这类围栏在部分渲染器里会把类型串显示成代码块标签，读者复制代码时也会带走。现在类型写在 fence 上方**单独一行**：`[//]: # (lathe <类型> [文件路径])`——链接引用定义，渲染零输出；围栏只留语言名。**标记行前必须有空行**，否则会被并进上一段、渲染成可见链接。旧文档的 info string 写法仍可解析。同版还加入**知识画像问答**：第一次生成时按项目问三组问题，`experience_level` 扩为 5 档，并新增可选的 `learner_profile` 记录领域掌握度与术语解释策略。
 >
 > **v0.6.0 的历史更新：知识点不再无声消失。** 这一版引入了六态知识点账本、写前计划确认、覆盖回执、练习承接、积压闸门和交付前脚本检查；v0.7.0 保留这些行为，并把“点→Part 绑定”改成“知识点池 + 每次现选”。
 >
@@ -58,8 +58,8 @@ Lathe 是一套面向 LLM 编码助手的**动手实践型教程生成技能体�
 从本仓库的 [GitHub Releases] 页面下载最新的 `skills` 压缩包并解压：
 
 ```bash
-# 下载并解压（以实际 release 文件名为准，如 lathe-0.7.0.zip）
-unzip lathe-0.7.0.zip -d ./skills-download
+# 下载并解压（以实际 release 文件名为准，如 lathe-0.7.1.zip）
+unzip lathe-0.7.1.zip -d ./skills-download
 ```
 
 解压后的目录结构如下：
@@ -128,7 +128,7 @@ cp -r skills-download/lathe .qoderwork/skills/
 /lathe 用 Go 构建一个 Raft 共识算法实现
 ```
 
-AI 会引导你完成：确认保存位置与经验水平 → 锁定工具版本 → 研究主题 → 生成第一部分 → 自动存储。
+AI 会引导你完成：确认保存位置与知识画像 → 锁定工具版本 → 研究主题 → 生成第一部分 → 自动存储。
 
 ---
 
@@ -222,7 +222,7 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 |------|------|----------|
 | 1 | `interview_paths[<slug>]` 存在 | `<该目录>/<slug>.md` |
 | 2 | `interview_base_path` 存在 | `<该目录>/<slug>.md` |
-| 3 | 都没有，且为 0.7.0 新课程 | `<课程目录>/_lathe/interview.md` |
+| 3 | 都没有，且为 0.7.x 新课程 | `<课程目录>/_lathe/interview.md` |
 | 4 | 都没有，且为旧课程 | `<课程目录>/interview.md` |
 
 **一个 slug 一个文档**：外部目录使用 `<slug>.md`；课程内 fallback 使用 `interview.md`，并严格跟随当前布局。
@@ -245,7 +245,7 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 
 ### 默认目录结构
 
-0.7.0 新建课程采用以下布局：
+0.7.x 新建课程采用以下布局：
 
 ```
 ~/others/lathe_tutorials/          ← 默认教程基础目录
@@ -307,7 +307,11 @@ AI 用**一条消息**集中收集写作前需要的全部信息，不再多轮�
 
 - **保存位置（每次生成都问）**：默认提议配置中的默认目录，可指定其他路径。这一项**必问**：即使在没有图形选择框的终端 Agent（如 Reasonix、Claude Code、Codex）里，AI 也会以纯文本形式问出，回车即采用默认目录
 - **教程 slug**：AI 会由主题推导一个 kebab-case 短名称并**展示给你确认**——它是目录名和教程的永久标识，你此后靠它调用其他所有操作
-- **经验水平**：初学者、有一定了解、还是相关领域有经验？（记录为 `experience_level`，后续续写直接沿用，不再重复询问）
+- **知识画像三问（第一次生成新课程必问，可用默认；续写不再问）**：
+  - **编程经验**：`novice`（没写过/只会照抄）、`beginner`（会基础语法，能写小脚本）、`intermediate`（能独立写小项目）、`advanced`（能维护生产项目）、`expert`（能设计系统/教别人）；默认 `beginner`。
+  - **项目领域掌握度**：AI 按主题提议 3–8 个领域（可增删改名），你为每项选 `none` / `heard` / `follow` / `use` / `teach`。
+  - **术语解释策略**：`all`（所有技术术语首次出现都解释）/ `new-areas`（只解释不熟领域，默认）/ `on-request`（不主动解释，你问再讲）。
+  - 答案写入 `experience_level` 与 `learner_profile`；旧课程缺失时按原字段推断，不强制补问。
 - **主题新颖度**：这个主题对你是全新领域、有相邻经验、还是已经熟悉？（记录为 `topic_novelty`，默认按经验水平推断；它决定检索预算、地基章节、标注与概念锚定的深度）
 - **语气（voice）**：列出可选语气供你选择——`plainspoken`（默认，平实精确）、`companion`（陪伴式）、`craftsman`（工匠式），或你用 `/lathe 语气` 创建的自定义 voice。不选即用默认 `plainspoken`（此时不加载任何额外文件）；选了非默认项才会按需加载对应规范
 - **澄清问题**（仅在主题宽泛时出现，最多一个）
@@ -315,7 +319,7 @@ AI 用**一条消息**集中收集写作前需要的全部信息，不再多轮�
 - **工具链版本与学习目标**：如 *"我将基于 **Go 1.22** 来写——可以吗？"*；同时 AI 会基于主题与你的回答提炼一句可评估的**学习目标**（`goal`）一并请你确认——它是后续续写时"目标达成回顾"与收尾完结的判定基准
 - **知识清单策略（三选一）**：① 自动生成完整清单（默认）；② 使用你在消息中粘贴或指定路径的清单；③ 自动生成后与你的清单合并、拆分并去重。外部文件只在导入时读取，导入后 `_lathe/knowledge-points.md` 是唯一知识点事实源。外部表若有 `短标题` 列，导入时优先使用；没有就按 `知识点` 原文压缩到 ≤60 字
 
-对某项未作答时，AI 会采用合理默认值并告知，不再追问。若同时给了粘贴清单和外部路径，AI 会先请你选择一个用户清单来源，避免重复导入。
+对知识画像未作答时，AI 会按 `beginner` + 空领域 + `new-areas` 处理并告知；其他项未答时采用合理默认值，不再追问。若同时给了粘贴清单和外部路径，AI 会先请你选择一个用户清单来源，避免重复导入。
 
 **3. slug 与目录冲突检查（写作之前）**
 
@@ -400,11 +404,11 @@ AI 在内部完成预检（选择控制性示例、确定章节结构与 Part �
 
 ### 工作流程
 
-1. **判定布局并吸收现有教程（按需读取）** — 先看 metadata 的位置：`_lathe/metadata.json` 代表 0.7.0 新布局，根目录 `metadata.json` 代表旧布局。布局一次确定后，只读写该布局的 metadata、知识表和 research；混合布局会停止。`continuity` 新鲜时，AI 只需再读最后一个常规部分和知识表中的未结行；缓存落后、你声明改过正文，或 part 的 mtime 晚于实际 metadata 超过 2 分钟时，才全文读取一次并重建。
+1. **判定布局并吸收现有教程（按需读取）** — 先看 metadata 的位置：`_lathe/metadata.json` 代表 0.7.x 新布局，根目录 `metadata.json` 代表旧布局。布局一次确定后，只读写该布局的 metadata、知识表和 research；混合布局会停止。`continuity` 新鲜时，AI 只需再读最后一个常规部分和知识表中的未结行；缓存落后、你声明改过正文，或 part 的 mtime 晚于实际 metadata 超过 2 分钟时，才全文读取一次并重建。
 
    > 旧课程没有账本时，首次写入操作会从正文与路线推断旧格式账本，先展示给你确认，再在原位置回填；不会迁移布局或修改旧 part。
 
-2. **从 metadata 与知识表取齐约束** — voice、正文语言、风格锚点（`style_anchor`）、读者水平（`experience_level`）、主题新颖度（`topic_novelty`）、Part 级叙事大纲（`course_plan`）、工具版本全部从当前布局 metadata 承继；具体知识点状态、排队和练习承诺只从当前布局知识表读取，**不重新询问、不漂移**
+2. **从 metadata 与知识表取齐约束** — voice、正文语言、风格锚点（`style_anchor`）、读者水平（`experience_level`）、知识画像（`learner_profile`）、主题新颖度（`topic_novelty`）、Part 级叙事大纲（`course_plan`）、工具版本全部从当前布局 metadata 承继；具体知识点状态、排队和练习承诺只从当前布局知识表读取，**不重新询问、不漂移**
    - **起点契约：** 写前读取最后一部分的“下一部分起始状态/本部分不覆盖”，与 `next_hook` 冲突时以正文契约为准；`course_plan` 只是方向，不绑定知识点；选点后若偏离大纲，改写大纲并说明原因，不静默跳项
    - **旧签名自查：** 写前/写后对活跃 `changed_interfaces.from` 做 grep；新 `runnable` 代码不得出现旧签名，展示旧版本必须用 `fragment` 并标注
 3. **确认本地项目路径（可选）** — 如果你的教程涉及实战项目（如命令行工具、Web 应用等）：
@@ -633,7 +637,7 @@ python3 <技能目录>/scripts/ledger_check.py <课程根目录> --finish --rece
 
 ### 功能
 
-在当前布局的验证工作区中像真实读者一样逐步执行教程，检查每步是否确实可用。0.7.0 新课程使用 `_lathe/verify-workspace/`；旧课程继续使用根目录 `.lathe-verify/`。工作区持久保留并增量复用。
+在当前布局的验证工作区中像真实读者一样逐步执行教程，检查每步是否确实可用。0.7.x 新课程使用 `_lathe/verify-workspace/`；旧课程继续使用根目录 `.lathe-verify/`。工作区持久保留并增量复用。
 
 ### 调用方式
 
@@ -982,7 +986,7 @@ AI 会一次性展示全部结果（不逐条询问），经你确认后才写�
 1. part-01.md — 生成第一个正弦波
 
 共 2 门语言、2 门课程、4 个部分，1 门课程尚未验证。
-技能版本：v0.7.0
+技能版本：v0.7.1
 ```
 
 > **进度与六态**只从当前布局 canonical 知识表的数据行重建：`计划内 = taught + planned + queued`，进度为 `taught / 计划内`，四舍五入到整数；`self-study`、`dropped_by_user`、`duplicate` 不进入分母。六态始终全部显示，包括 0。旧课程没有账本时显示「知识表：未建立」；新布局缺 `knowledge-points.md` 时显示明确错误，不从 metadata 或 research 猜数。
@@ -1016,12 +1020,17 @@ AI：教程默认存储在 ~/others/lathe_tutorials/，要使用其他位置吗�
 ```
 AI：已创建配置。开始前请一次性确认几件事：
     1. 本教程将保存到 ~/others/lathe_tutorials/（默认目录），要换个位置吗？
-    2. 你在分布式系统领域的经验水平——初学者、有一定了解、还是相关领域有经验？
+    2. 知识画像三问：
+       a. 编程经验——novice / beginner / intermediate / advanced / expert？
+       b. 这个项目涉及 Go 语言、分布式系统、Raft 协议；每项你觉得：
+          none 没听过 / heard 听过 / follow 能看懂 / use 能独立用 / teach 能教？
+       c. 术语解释：all / new-areas（默认）/ on-request？
     3. 这个教程是独立教程，还是针对特定仓库？
     4. 我将基于 Go 1.22 来写；学习目标定为"掌握 Raft 核心机制（Leader 选举、
        日志复制、安全性）并用 Go 从零实现"——可以吗？
 
-用户：默认位置，有一定了解，独立教程，Go 1.22 和学习目标都可以
+用户：默认位置；Go 用 use，分布式系统 heard，Raft 协议 none；术语 new-areas；
+      独立教程，Go 1.22 和学习目标都可以
 
 AI：（研究主题中...查阅了 Raft 论文、Go 标准库文档等来源，
       并校验示例代码特性与 Go 1.22 兼容）
@@ -1138,13 +1147,13 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 
 ### `_lathe/metadata.json`
 
-0.7.0 新课程的索引文件位于 `_lathe/metadata.json`。它记录课程与 Part 级叙事大纲、验证状态和可重建 continuity 缓存，**不是知识点事实源**；点级状态只在同目录 `knowledge-points.md`。请勿删除；若误删，技能会结合布局线索与 `part-*.md` 提出重建方案并等待确认：
+0.7.x 新课程的索引文件位于 `_lathe/metadata.json`。它记录课程与 Part 级叙事大纲、验证状态和可重建 continuity 缓存，**不是知识点事实源**；点级状态只在同目录 `knowledge-points.md`。请勿删除；若误删，技能会结合布局线索与 `part-*.md` 提出重建方案并等待确认：
 
 ```json
 {
   "_warning": "⚠️ 本文件是该教程的索引文件，请勿删除。误删后 lathe 将无法识别此教程；可运行 /lathe 标签 <slug> 或任一写入型操作触发自愈重建。",
   "_needs_backfill": [],
-  "lathe_version": "0.7.0",
+  "lathe_version": "0.7.1",
   "slug": "raft-go",
   "title": "用 Go 从零实现 Raft 共识算法",
   "topic": "用 Go 构建 Raft 共识算法实现",
@@ -1153,10 +1162,19 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
   "status": "unverified",
   "tags": ["go", "distributed-systems", "consensus", "raft"],
   "parts": ["part-01.md", "part-02.md"],
-  "part_versions": {"part-01.md": "0.7.0", "part-02.md": "0.7.0"},
+  "part_versions": {"part-01.md": "0.7.1", "part-02.md": "0.7.1"},
   "language": "zh-CN",
-  "experience_level": "familiar",
+  "experience_level": "intermediate",
   "topic_novelty": "adjacent",
+  "learner_profile": {
+    "domains": {
+      "Go 语言": "use",
+      "分布式系统": "heard",
+      "Raft 协议": "none"
+    },
+    "assumed_knowledge": ["Go 基础语法", "命令行基础"],
+    "term_explanation": "new-areas"
+  },
   "course_plan": [
     {"part": 1, "title": "从三个节点开始：状态机与任期", "goal": "搭起三节点骨架并理解 term", "prerequisites": ["Go 基础"]},
     {"part": 2, "title": "Leader 选举：随机超时与活锁", "goal": "实现可用的 Leader 选举", "prerequisites": ["part-01"]},
@@ -1217,8 +1235,9 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 | `parts`   | 已有的部分文件列表（含 `part-NN-review.md` 复习材料）  |
 | `part_versions` | 每个部分**当初是用哪个技能版本写的**。旧教程被新版续写一次后 `lathe_version` 会升级、丢掉这个信息，检查脚本靠它把新版本才有的约束对历史部分自动降级 |
 | `language` | 教程正文语言（如 `zh-CN`、`en`），续写/提问自动沿用       |
-| `experience_level` | 读者经验水平：`beginner` / `familiar` / `experienced`。驱动“概念锚定”的类比深度；**续写读取，不重新询问** |
-| `topic_novelty` | 主题新颖度：`new` / `adjacent` / `familiar`。驱动检索预算、地基章节、标注与概念锚定；**续写读取，不重新询问** |
+| `experience_level` | 通用编程经验：`novice` / `beginner` / `intermediate` / `advanced` / `expert`；旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 读取。驱动“概念锚定”的类比深度；**续写读取，不重新询问** |
+| `topic_novelty` | 主题新颖度：`new` / `adjacent` / `familiar`。驱动检索预算、地基章节、标注与概念锚定；与读者掌握度分开；**续写读取，不重新询问** |
+| `learner_profile` | **可选**项目知识画像：`domains`（领域 → none/heard/follow/use/teach）、`assumed_knowledge`、`term_explanation`（all/new-areas/on-request）。缺失时按 `experience_level` 推断，不强制补问 |
 | `course_plan` | Part 级叙事大纲（2–12 项，每项 `{part, title, goal, prerequisites}`）。**不绑定知识点**，不放知识点 ID、状态或排队项；每次选点后可改写。2 项只用于确实只需两次学习 session 的小课程 |
 | `changed_interfaces` | 跨部分活跃接口变更清单。每项 `{file, symbol, from, to, call_sites, supersedes, part}`；最多 8 条，旧项归档到 `_lathe/research.md`；无变化时为空数组 |
 | `style_anchor` | 风格标杆主锚点 id（如 `nystrom`、`sam-who`）。续写沿用，避免重复加载标杆表 |
@@ -1261,7 +1280,7 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 
 ### `_lathe/knowledge-points.md`（知识表）
 
-0.7.0 新课程把每个知识点放在一个连续的 Markdown 表中。表头与七列顺序固定；**知识点不预先归属 Part**，表内行序就是默认选点顺序：
+0.7.x 新课程把每个知识点放在一个连续的 Markdown 表中。表头与七列顺序固定；**知识点不预先归属 Part**，表内行序就是默认选点顺序：
 
 ```markdown
 # 课程知识点与进度
@@ -1323,7 +1342,8 @@ python3 <技能目录>/scripts/ledger_check.py <教程目录> --structure    # �
 [控制性示例的具体描述]
 
 ## 前置条件
-[需要安装的工具和前置知识]
+**默认假设：** [按知识画像写用户实际具备的基础，不含未确认的领域]
+**本教程会解释：** [按 learner_profile.domains 写本课程会解释的领域]
 
 ## [可选：地基章节——全新/相邻/初学者]
 [心智模型/术语/环境；一个可观察或可运行的小例子]
@@ -1402,7 +1422,7 @@ python3 <技能目录>/scripts/ledger_check.py <教程目录> --structure    # �
 
 ### `_lathe/verify-result.json`
 
-0.7.0 新课程的验证结果位于 `_lathe/verify-result.json`；旧课程继续使用根目录旧路径。它记录整体状态和逐部分明细；经版本冲突修复后通过的部分会附 `fixes`。结果还记录 `mode` 与 `changed_interfaces_snapshot`：
+0.7.x 新课程的验证结果位于 `_lathe/verify-result.json`；旧课程继续使用根目录旧路径。它记录整体状态和逐部分明细；经版本冲突修复后通过的部分会附 `fixes`。结果还记录 `mode` 与 `changed_interfaces_snapshot`：
 
 ```json
 {
@@ -1509,7 +1529,7 @@ python3 <技能目录>/scripts/ledger_check.py <教程目录> --structure    # �
 直接使用 `/lathe 列表`（或 `/lathe list`），教程会按编程语言分组展示，每门课程逐部分列出并附验证状态。也可以直接浏览教程基础目录（默认为 `~/others/lathe_tutorials/`），或通过标签筛选：
 
 ```bash
-# 查找 0.7.0 新课程中包含特定标签的教程
+# 查找 0.7.x 新课程中包含特定标签的教程
 grep -rl '"compilers"' ~/others/lathe_tutorials/*/_lathe/metadata.json
 ```
 

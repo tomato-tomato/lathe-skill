@@ -36,7 +36,10 @@
 
 ### 2. 读取约束
 
-从 metadata 沿用：控制性示例、固定数字、隐喻状态、goal、course_plan、voice、language、style_anchor、experience、novelty、工具版本、仓库、接口变更与本地项目路径。不要重新选择或静默升级。
+从 metadata 沿用：控制性示例、固定数字、隐喻状态、goal、course_plan、voice、language、style_anchor、experience_level、topic_novelty、`learner_profile`、工具版本、仓库、接口变更与本地项目路径。不要重新选择或静默升级，也不要在续写时重新询问知识画像。
+
+- `learner_profile` 是项目知识画像：`domains` 决定哪些领域的术语要解释，`term_explanation` 决定解释策略；缺失时按 `experience_level` 推断（`topic_novelty` 只影响地基/研究），不强制补问。
+- 旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 理解。
 
 - `course_plan` 只是 Part 级叙事大纲，提供方向参考；canonical ledger 的池、行序、到期承诺与本次上下文共同决定具体知识点。**不要按 `course_plan` 把点分给 Part。**
 - `next_hook` 只提供衔接语境，不是点队列。
@@ -92,6 +95,7 @@
 ③ 本部分选中：构建 N / 配额；少于 4 说明候选耗尽；地基 F；承接 C；总章 T / 上限
 ④ 未选候选与原因：池中行序前几条；为什么这次不讲
 ⑤ 顺延、去重、闸门与 course_plan 大纲调整：…
+⑥ 术语承接：本部分新术语 → 所属领域 → 首次出现章节 → 定义方式；已在前文解释过的不重复长篇
 ```
 
 拿到回复再写正文。用户明确“直接写”可跳过常规确认，但仍须先完成 ledger 入表、配额选择和闸门；生成规则不适用此豁免。

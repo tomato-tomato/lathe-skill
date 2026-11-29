@@ -74,7 +74,7 @@ cp -r skills-download/lathe ~/.qoderwork/skills/
 | v0.5.5     | ——      | 未单独发布，改动（练习承接三档、积压治理、`supersedes`）全部并入 v0.6.0                                               |
 | v0.6.0     | 10月25  | 知识点账本 + 写前确认/覆盖回执 + 交付前试跑与自带脚本 + 读取端三轮实测修复                                            |
 | v0.6.1     | 10月26  | 新课程 `_lathe/` 辅助目录 + 可编辑八列知识表 + 清单三选一与统一选点优先级 + 旧课程原地兼容                             |
-| **v0.7.1** | 11月26  | 代码块类型标记移出 info string：fence 只留语言，类型改写到上方 `[//]: # (lathe <类型>)` 标记行，修预览与复制            |
+| **v0.7.1** | 11月26  | 代码块类型标记移出 info string；新增第一次生成的“知识画像”三问，`experience_level` 扩为 5 档，新增可选 `learner_profile`（领域掌握度/术语策略） |
 | v0.7.0     | 10月26  | 知识点池 + 每次现选：七列池表、取消点→Part 绑定、未选候选回执、未学完收尾提示与续写继续                             |
 
 每一轮改动都来自真实使用与实测记录，完整清单见 [Releases](https://github.com/tomato-tomato/lathe-skill/releases)。
