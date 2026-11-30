@@ -50,6 +50,7 @@ Lathe 管理动手实践型教程。写作质量以 `references/writing-core.md`
 2. `面试` / `interview` 必须是独立 token，且位于复习语境，或作为首 token 后跟已存在 slug；否则把它当主题的一部分。不确定时先问。
 3. 意图不明确时列出上方十一项让用户选择，不要默认生成。明确主题、明确操作不要多问。
 4. 复习语境含面试 token 时转 `interview.md`。
+5. `不验证` / `--no-verify` 是生成阶段的开关，**不构成验证意图**；只有已确定本次是生成时才按它跳过验证询问。
 
 ## 技能目录与共享文件
 
@@ -65,7 +66,7 @@ Lathe 管理动手实践型教程。写作质量以 `references/writing-core.md`
 
 最小加载集：
 
-- 生成：`generate.md` + `writing-core.md` + `knowledge-ledger.md` + `metadata.md` + `assets/metadata.template.json`（仅新建 metadata 时）；非默认 voice 才读 `voice.md`；带面试 token 才读 `interview.md`。
+- 生成：`generate.md` + `writing-core.md` + `knowledge-ledger.md` + `metadata.md` + `assets/metadata.template.json`（仅新建 metadata 时）；非默认 voice 才读 `voice.md`；带面试 token 才读 `interview.md`；**用户同意生成后验证时再读 `verify.md`**。
 - 续写：`extend.md` + 上述三个共享规范；已有或请求面试文档时加 `interview.md`。
 - 收尾：`finish.md` + 课程 metadata/知识事实源；先读剩余点，再按需加载 `writing-core.md`、`knowledge-ledger.md` 与必要正文。常规续写不读 `finish.md`。
 - 复习、面试、验证、提问、标签、扫描、列表按各模块声明加载；保留这些模块尚未迁移的兼容读法，不把它们反向当成当前写入规范。

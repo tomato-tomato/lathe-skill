@@ -25,7 +25,12 @@
 9. **写入新布局。** 创建 `_lathe/`，写根目录 `part-01.md`、`_lathe/metadata.json` 与 `_lathe/knowledge-points.md`（七列）；正文按 writing-core.md 结构，在 H1 后插入未验证横幅，写清结束状态、下一部分起始状态、非目标、练习承接和未选候选。不得回写或预写其他 Part。
 10. **自检与试跑。** 文件落盘后执行 writing-core.md 的两轮自检，并运行 `part_lint.py`、`trial_run.py --run`、`ledger_check.py <COURSE_DIR> --receipt part-01.md --structure` 和 `--continuity`。命令都传课程根目录；失败先修再交付。
 11. **登记位置。** 保存到非默认基础目录时登记 `tutorial_paths[slug]`；默认基础目录无需重复登记。
-12. **可选同步面试文档。** 仅本次含独立 `面试` / `interview` token 时，课程落盘后按 interview.md 创建 Part 1 分段；fallback 路径按 SKILL.md 的布局规则。
+12. **询问是否验证。** 文件落盘、两轮自检与交付前试跑都通过后，用一条消息询问，**不要自动执行**：「教程已生成并通过交付前试跑。要现在跑一次端到端验证吗？`[Y/n]`」
+    - 回 `Y` 或直接回车 → 读取 `verify.md`，按其协议验证当前课程。新课程工作区不存在属正常：`verify.md` 步骤 4 会创建并全量执行，不要因此重新询问保存位置。
+    - 回 `n` → 跳过；交付里写明「状态：未验证」并给出 `/lathe 验证 <slug>`。
+    - 本次消息含 `不验证` / `--no-verify` → 不问，直接跳过。
+    - **未获答复前不写 verify-result、不改 `metadata.status`、不动验证状态横幅。**
+13. **可选同步面试文档。** 仅本次含独立 `面试` / `interview` token 时，按 interview.md 创建 Part 1 分段；fallback 路径按 SKILL.md 的布局规则。**本步排在步骤 12 之后**：验证的版本冲突修复会改正文，面试分段不应基于旧正文。
 
 ## 一轮分组提问
 
@@ -129,5 +134,6 @@ part-01 已讲点写 `taught` + `at:`；本次装不下的点写 `queued` 或保
 
 - 教程路径与 `part-01.md`；
 - 本次顺延/去重/用户处置；
-- `/lathe 续写 <slug>`、`/lathe 验证 <slug>`、`/lathe 提问 <slug> part-01.md`；
+- 验证结果（按步骤 12 的实际执行写）：`验证：已通过（mode=full，N/N 检查点）` / `验证：未通过（part-01 第 k 步：<错误摘要>）` / `验证：跳过（缺 <工具>）` / `状态：未验证（按你的选择跳过），可运行 /lathe 验证 <slug>`；
+- `/lathe 续写 <slug>`、`/lathe 提问 <slug> part-01.md`；
 - 带面试 token 时的实际面试文档路径。
