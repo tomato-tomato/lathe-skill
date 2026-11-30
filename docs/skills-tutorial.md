@@ -138,7 +138,7 @@ AI 会引导你完成：确认保存位置与知识画像 → 锁定工具版本
 
 | 操作 | 命令 | 功能 | 写入文件 |
 |------|------|------|----------|
-| **生成教程** | `/lathe <主题>` | 生成教程的第一部分 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`；非默认位置才登记 config |
+| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
 | **续写教程** | `/lathe 续写\|extend <slug> [指导]` | 为已有教程添加下一部分（**该教程已有面试文档时会自动同步本部分**） | 根目录 `part-NN.md`，更新当前布局的 metadata 与知识表；已有面试文档时追加一个分段 |
 | **收尾完结** | `/lathe 续写 收尾 <slug>` | 生成总结部分并完结课程（`status` 置为 `completed`） | 总结 `part-NN.md`，更新当前布局的 metadata 与知识表 |
 | **复习教程** | `/lathe 复习\|review <slug>` | 生成复习材料（不改变课程方向与状态） | 根目录 `part-NN-review.md`，更新当前布局的 metadata |
