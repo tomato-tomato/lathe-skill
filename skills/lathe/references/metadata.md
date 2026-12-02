@@ -1,9 +1,9 @@
 ---
 name: metadata
-description: Lathe 0.7.0 metadata 完整结构、Part 级叙事大纲、continuity 可重建缓存、双布局与自愈协议
+description: Lathe 0.7.1 metadata 完整结构、Part 级叙事大纲、continuity 可重建缓存、双布局与自愈协议
 ---
 
-# metadata 规范（0.7.0 权威契约）
+# metadata 规范（0.7.1 权威契约）
 
 新课程只写 `_lathe/metadata.json`。它是课程索引与连续性缓存，不是知识点事实源；点级状态只读写 `_lathe/knowledge-points.md`。调用脚本时仍传课程根目录。
 
@@ -40,8 +40,9 @@ description: Lathe 0.7.0 metadata 完整结构、Part 级叙事大纲、continui
 | `goal` | 生成时确认；收尾按它判断目标是否达成 |
 | `status` | 使用 SKILL.md 状态机；新建写 `unverified`。`completed` 允许仍有未学完的 `planned` / `queued`，但总结必须写「未学完」提示；续写会重新开放为 `unverified` |
 | `parts` | 按顺序列课程正文与复习材料文件名 |
-| `experience_level` | `beginner` / `familiar` / `experienced`；续写沿用 |
-| `topic_novelty` | `new` / `adjacent` / `familiar`；驱动写作与研究预算 |
+| `experience_level` | 通用编程经验：没写过/只会照抄（`novice`）/ 会基础语法（`beginner`）/ 能独立写小项目（`intermediate`）/ 能维护生产项目（`advanced`）/ 能设计系统或教别人（`expert`）；旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 读取。续写沿用 |
+| `topic_novelty` | 全新领域（`new`）/ 有相邻经验（`adjacent`）/ 已经熟悉（`familiar`）；驱动写作与研究预算；与读者掌握度分开 |
+| `learner_profile` | **可选**的项目知识画像：`domains`、`assumed_knowledge`、`term_explanation`。缺失时按 `experience_level` 推断（`topic_novelty` 只影响地基/研究），不强制补问 |
 | `course_plan` | 2–12 个 **Part 级叙事大纲**项，只写 part、标题、目标、前置；**不绑定任何知识点**，不承载点级状态或排队项。它只是写作方向参考，可在每次选点后改写；2 项只用于小而完整的课程 |
 | `changed_interfaces` | 活跃跨 Part 接口变更，最多 8 条；规则见下节 |
 | `part_versions` | 每写一个部分记录当时 Lathe 版本；历史检查按部分降级 |
@@ -49,6 +50,52 @@ description: Lathe 0.7.0 metadata 完整结构、Part 级叙事大纲、continui
 | `sources` | 去重保存实际使用过的 URL |
 | `continuity` | 可从正文和知识表重建的续写缓存，不是事实源 |
 | `verify_workspace` | 新课程固定 `_lathe/verify-workspace/`；不要写根目录 `.lathe-verify/` |
+
+### learner_profile（可选）
+
+`learner_profile` 记录“这个项目涉及哪些领域、读者各掌握到什么程度”，用于决定前置条件、术语解释和类比深度。它不是知识点状态，也不是课程进度。
+
+> 展示给用户时统一写“中文标签（English 枚举）”，例如 `没听过（none）`；metadata 只存 English 枚举。英文课程按 `language` 本地化。
+
+```json
+{
+  "learner_profile": {
+    "domains": {
+      "编程语言": "use",
+      "框架": "none",
+      "数据库": "heard",
+      "网络": "follow",
+      "部署": "none",
+      "业务领域": "none"
+    },
+    "assumed_knowledge": [
+      "基础编程语法",
+      "命令行基础"
+    ],
+    "term_explanation": "new-areas"
+  }
+}
+```
+
+| 字段 | 规则 |
+|---|---|
+| `domains` | 可选对象；键是项目相关领域名，**不是固定枚举**；值是没听过（`none`）/ 听过但说不清（`heard`）/ 能看懂示例但不能独立写（`follow`）/ 能独立用（`use`）/ 能教别人或设计（`teach`）。生成时由 AI 按主题提议，用户可增删改 |
+| `assumed_knowledge` | 可选字符串数组；用户明确具备、无需解释的基础。缺失时由 `domains` 中 `use` / `teach` 的领域与 `experience_level` 推断 |
+| `term_explanation` | 所有技术术语首次出现都解释（`all`）/ 只解释不熟领域（`new-areas`，默认）/ 不主动解释、用户问再讲（`on-request`） |
+
+掌握度语义：
+
+| 选项 | 默认术语行为 |
+|---|---|
+| 没听过（`none`） | 首次出现解释，必要时加 NOTE |
+| 听过但说不清（`heard`） | 首次出现给一句定义 |
+| 能看懂示例但不能独立写（`follow`） | 首次出现给一句定义，不展开长篇 |
+| 能独立用（`use`） | 不主动解释 |
+| 能教别人或设计（`teach`） | 不主动解释 |
+
+**缺失与兼容：** 旧课程没有 `learner_profile` 时，按 `experience_level` 推断（`topic_novelty` 只影响地基/研究）；不强制补问、不自动迁移。`learner_profile` 只在生成或用户明确要求时写入；续写读取已有值，不重新询问。`domains` 为空时，术语解释回到 `experience_level` 的保守默认（`novice`/`beginner` 解释技术名词，`intermediate` 起只解释低熟悉度领域或用户追问）。
+
+**不做：** 不把 `learner_profile` 写进知识表、continuity、research 或正文进度；它不是知识点事实源。
 
 **Part 与点分工：** `course_plan` 只回答“课程大致按哪些 Part 推进”，是叙事大纲；`knowledge-points.md` 回答“池里有哪些点、每个点处于什么状态、讲在哪里”。**不要把点分配给 Part，也不要在路线调整时同步所谓“计划 Part”**；两者没有外键关系。
 
