@@ -125,7 +125,8 @@
 - 未讲成的到期承诺改/保持 `queued`，保留 promise；不要写 Part 预测；
 - 未选候选维持 `planned`；新增练习承诺以 `exercise` + `carry` 入表；
 - 去重、用户选择的自学/删除状态按规范写；模型不得自行设置；
-- 新课程按数据行重建“进度”和六态统计缓存；legacy 刷新其账本时间与兼容字段。
+- 新课程按数据行重建“进度”和六态统计缓存；legacy 刷新其账本时间与兼容字段；
+- 账本写完后，按 `solutions.md` 为本 Part **追加**答案分段（`## Part <N> · <标题>`；该分段已存在则跳过）。答案不进正文，正文 `## 练习` 只留指针行。
 
 先写回 canonical ledger，但此时不要运行对账：新 Part 还没加入 metadata `parts`，提前检查会把合法 `at:` 误报为悬空。不要生成点级 metadata 投影或 research 镜像。
 
@@ -170,7 +171,7 @@ metadata 与 ledger 写完后处理：
 
 ## 写入边界
 
-- 教程侧只新增本次 `part-NN.md`，并原地更新当前布局的 metadata、canonical ledger 与按需 research 归档。
+- 教程侧只新增本次 `part-NN.md`，并原地更新当前布局的 metadata、canonical ledger、`solutions.md` 的本 Part 答案分段与按需 research 归档。
 - 不编辑任何已有 `part-*.md` 正文；接口演进靠新正文与 metadata 记录，不回写历史。
 - 面试文档只追加新分段和对应进度；不得自动改已有分段。
 - 不运行 `/lathe 验证`，不写 verify result，不把交付前试跑当验证。

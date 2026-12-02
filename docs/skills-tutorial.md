@@ -2,7 +2,7 @@
 
 Lathe 是一套面向 LLM 编码助手的**动手实践型教程生成技能体系**。通过一个统一的 `/lathe` 命令，你可以按需生成高质量的技术教程，并逐步续写、验证、提问和管理。
 
-> 本文对应技能版本 **v0.7.1**。版本号可从三处确认：`lathe/SKILL.md` 的 frontmatter `version:` 字段、正文顶部的“技能版本”行，以及运行 `/lathe 列表` 时输出末尾的版本行；每门课程当前布局中的 `metadata.json` 也会用 `lathe_version` 记录最近一次写入所用版本。
+> 本文对应技能版本 **v0.7.2**。版本号可从三处确认：`lathe/SKILL.md` 的 frontmatter `version:` 字段、正文顶部的“技能版本”行，以及运行 `/lathe 列表` 时输出末尾的版本行；每门课程当前布局中的 `metadata.json` 也会用 `lathe_version` 记录最近一次写入所用版本。
 >
 > **v0.5.3 的新增能力：面试文档**——`/lathe 面试 <slug> [part-NN]` 可为教程生成「按 Part 分章的面试要点文档」，并可从**生成 / 复习 / 续写**三条路径产出与自动同步（详见 [/lathe 面试 — 面试文档](#lathe-面试--面试文档)）。同版还包括若干生成提速与加载精简的改动（研究分级触发、预检/自检去重、配额前置、加载精简等），**不影响已有教程**。
 >
@@ -78,6 +78,7 @@ skills-download/
     └── references/                  ← 模块（按需加载，请勿单独移动）
         ├── writing-core.md          ← 写作核心（共享：结构/配额矩阵/标注/不变量/研究纪律）
         ├── knowledge-ledger.md      ← 知识表（共享：七列/六态/池选点/配额/兼容）
+        ├── solutions.md             ← 答案文档（共享：分段结构/幂等追加/与正文指针分工）
         ├── metadata.md              ← metadata 规范（共享：字段/continuity/course_plan/双布局/自愈）
         ├── style-benchmarks.md      ← 风格标杆（共享：仅生成时选定主锚点）
         ├── generate.md              ← 生成教程模块
@@ -138,7 +139,7 @@ AI 会引导你完成：确认保存位置与知识画像 → 锁定工具版本
 
 | 操作 | 命令 | 功能 | 写入文件 |
 |------|------|------|----------|
-| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
+| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`、`_lathe/solutions.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
 | **续写教程** | `/lathe 续写\|extend <slug> [指导]` | 为已有教程添加下一部分（**该教程已有面试文档时会自动同步本部分**） | 根目录 `part-NN.md`，更新当前布局的 metadata 与知识表；已有面试文档时追加一个分段 |
 | **收尾完结** | `/lathe 续写 收尾 <slug>` | 生成总结部分并完结课程（`status` 置为 `completed`） | 总结 `part-NN.md`，更新当前布局的 metadata 与知识表 |
 | **复习教程** | `/lathe 复习\|review <slug>` | 生成复习材料（不改变课程方向与状态） | 根目录 `part-NN-review.md`，更新当前布局的 metadata |
@@ -255,6 +256,7 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 │   └── _lathe/                    ← 课程辅助文件
 │       ├── metadata.json          ← 教程索引
 │       ├── knowledge-points.md    ← 可编辑的固定七列知识表
+│       ├── solutions.md           ← 参考答案（按 Part 累积，生成/续写追加）
 │       ├── research.md            ← 按需：接口/线程归档与勘误
 │       ├── verify-result.json     ← 按需：验证结果
 │       ├── interview.md           ← 按需：未配置外部面试路径时的 fallback
@@ -264,7 +266,7 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
     └── <名称>.md                  ← voice 规范文件
 ```
 
-`research.md`、`verify-result.json`、`interview.md`、`assets/` 和 `verify-workspace/` 都是按需创建，不会预建空文件。
+`research.md`、`verify-result.json`、`interview.md`、`assets/` 和 `verify-workspace/` 都是按需创建，不会预建空文件；`solutions.md` 在第一次生成时随 part-01 一起创建，之后每个 Part 追加一段。
 
 > 注意：技能包里的 `lathe/assets/` 是**全局模板目录**（目前是 `metadata.template.json`）；课程里的 `_lathe/assets/` 是**该课程自己的素材目录**。两者不是同一个目录，课程素材不要写进技能包。
 
@@ -346,7 +348,7 @@ AI 在内部完成预检（选择控制性示例、确定章节结构与 Part �
 > **写前计划确认（生成时总会有这一轮）：** 研究之后、动笔之前，AI 把 2–12 项 Part 级叙事大纲、完整知识点池的归一化/去重结果、part-01 选点与选点依据、未选候选和章数发给你确认；你回复「可以」或改完计划后才开始写。这一轮不能用「直接写」跳过。确认后的每个点写入 `_lathe/knowledge-points.md`：**表内行序就是默认选点顺序**，所有未讲点先保持 `planned`，本次装不下的可标 `queued`；不写 `计划 Part`。
 
 **8. 存储教程**
-将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json` 与 `_lathe/knowledge-points.md`。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
+将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json`、`_lathe/knowledge-points.md` 与 `_lathe/solutions.md`（Part 1 的参考答案，见[答案文档](#_lathe-solutionsmd答案文档)）。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
 
 > 知识表：`~/others/lathe_tutorials/raft-go/_lathe/knowledge-points.md`
 > 进度：已完成 5 / 计划内 38（13%）；queued 2；下一项 Part 2「Leader 选举」
@@ -675,7 +677,7 @@ python3 <技能目录>/scripts/ledger_check.py <课程根目录> --finish --rece
 2b. **改动面静态预检** — 若 `metadata.changed_interfaces` 非空，只对本次待执行部分逐条核对调用点是否在教程中有代码块、插入位置或“无需改”说明；`runnable` 块中若仍出现旧签名，或调用点未覆盖，记为失败（改动面不完整）。**旧签名只对「变更引入之后」的部分检查**：待执行部分编号早于条目的 `part` 时，旧签名属历史正确状态，跳过不判失败。被增量复用跳过的部分继承上次结果。不做自动签名推断
 2c. **代码块结构预检** — 每个 `fragment` 必须有文件/接缝说明，且同部分有覆盖最终状态的 `runnable` 或检查点；每个 `exercise` 必须有答案/检查方式。缺失则记为失败；只做结构检查，不执行片段/练习
 3. **标记为进行中** — 新课程写 `_lathe/verify-result.json`，旧课程写根目录 `verify-result.json`，状态设为 `verifying`
-4. **准备当前布局的验证工作区** — 新课程固定 `_lathe/verify-workspace/`，旧课程固定 `.lathe-verify/`，并同步当前布局 metadata 的 `verify_workspace.path`。若用户要求全量、最后一个常规 part 编号是 3 的倍数、`changed_interfaces` 与上次 snapshot 不一致，或旧结果不可复用，则从 part-01 全量执行；否则增量复用。**级联失效：** 从 `part-k` 重跑时，其后的常规 part 默认顺序重跑；只有用户明确要求“只跑变更部分”时才跳过并标注风险
+4. **准备当前布局的验证工作区** — 新课程固定 `_lathe/verify-workspace/`，旧课程固定 `.lathe-verify/`，并同步当前布局 metadata 的 `verify_workspace.path`。若用户要求全量、**距上次全量超过 20 天**、`changed_interfaces` 与上次 snapshot 不一致，或旧结果不可复用，则从 part-01 全量执行；否则增量复用（上次通过且文件未改的部分跳过、连正文都不读）。**级联失效：** 从 `part-k` 重跑时，其后的常规 part 默认顺序重跑；只有用户明确要求“只跑变更部分”时才跳过并标注风险
 5. **逐步执行** — 按确定范围安装前置条件、创建文件、粘贴 `runnable` / `expected_failure` 代码块、运行检查点命令；`fragment` / `exercise` / `text` / `output` 跳过，不单独粘贴；`expected_failure` 校验预期非零退出/错误，意外成功记失败；`runnable` 块中出现 `...` 即视为代码不完整。报错时先归因——版本冲突类错误进入修复流程，其他错误按失败处理。**历史检查点：** 执行前汇总活跃 `changed_interfaces[].supersedes`；某部分的某组检查点（按正文 ①②③ 组号）被登记时跳过该组全部命令，在当前布局验证结果中记 `historical_steps` 并注明「契约已变更」，**不算失败、不改失败横幅**；该部分其余步骤通过仍记 `passed`
 6. **更新横幅并记录结果** — 先更新本次实际执行部分的验证状态横幅（通过→移除；失败/跳过→警告；未执行/复用跳过→不改；仅有历史检查点跳过→移除通过横幅，不写警告）。若只改了横幅、没有正文修复，刷新当前布局 metadata 的 `continuity.updated_at`；若改了正文，保留旧时间让续写重建。再更新当前布局的验证结果（逐部分明细、`historical_steps`、`mode`、`changed_interfaces_snapshot`），并同步当前布局 metadata 的 `status`；工作区保留供下次增量验证使用
 
@@ -1000,7 +1002,7 @@ AI 会一次性展示全部结果（不逐条询问），经你确认后才写�
 1. part-01.md — 生成第一个正弦波
 
 共 2 门语言、2 门课程、4 个部分，1 门课程尚未验证。
-技能版本：v0.7.1
+技能版本：v0.7.2
 ```
 
 > **进度与六态**只从当前布局 canonical 知识表的数据行重建：`计划内 = taught + planned + queued`，进度为 `taught / 计划内`，四舍五入到整数；`self-study`、`dropped_by_user`、`duplicate` 不进入分母。六态始终全部显示，包括 0。旧课程没有账本时显示「知识表：未建立」；新布局缺 `knowledge-points.md` 时显示明确错误，不从 metadata 或 research 猜数。
@@ -1326,6 +1328,35 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 
 > **旧课程兼容：** 根目录旧 metadata 判定出的课程继续在根目录原地维护 `syllabus.json`，保持 JSON 格式和未知字段。它不会自动转换为 `_lathe/knowledge-points.md`；缺账本时仅在下一次写操作中先推断、展示并确认，再原地回填。
 
+### `_lathe/solutions.md`（答案文档）
+
+生成或续写每个常规 Part 时，同步把该部分的参考答案追加到这一个文件里（legacy 课程放根目录 `solutions.md`）。**一个课程一个文件**，不按 Part 拆多个文件。
+
+```markdown
+# <课程标题> 参考答案
+
+> 这是参考解，不是唯一正解。建议先自己做完再看。
+> 覆盖：Part 1–N（随生成 / 续写追加）
+
+## Part 1 · <该部分一级标题>
+
+### 必做 1 · <题面摘要>
+
+**思路**：这题在练什么。
+**参考实现**：（完整可运行 / 可编译的代码块）
+**常见错法**：1–3 条，带「为什么错」。
+**自检**：与正文 `检查方式：` 一致。
+
+**选做要点**
+1. <题面摘要>：<一句思路>；入口 <官方链接>
+```
+
+- **必做四件套齐全**：思路、参考实现、常见错法、自检；**选做只给思路与入口**，不给完整实现。
+- **幂等追加**：`## Part <N>` 已存在就跳过，不重写；你说「重写答案」才覆盖该段。
+- **正文不放答案**：`## 练习` 只写题面与每道必做的 `检查方式：`，末尾一行指针指向这里。
+- **不参与其它链路**：不进 `parts`、不写 `part_versions`、不被验证执行、不计入列表的部分数、不进知识表。
+- 正文的练习数量（必做 3-5 / 选做 0-3 / 总 ≤8）与**逐题 `检查方式：`**由 `part_lint.py` 校验；缺项会直接报错。
+
 ### 检查脚本（`skills/lathe/scripts/`）
 
 技能自带三个纯标准库 Python 3 入口脚本（共用 `lathe_common.py`），写作型操作有 shell 时会自动调用，你也可以手动跑：
@@ -1390,12 +1421,14 @@ python3 <技能目录>/scripts/ledger_check.py <教程目录> --structure    # �
 
 ## 练习
 
-必做（3-5 个；最多 2 道引入本部分没讲的新概念，其余为巩固型）：
-1. [具体练习]
-2. [具体练习]
+必做（3-5 个；最多 2 道引入本部分没讲的新概念，其余为巩固型；**每道必须写「检查方式：」**）：
+1. [具体练习]。检查方式：[可执行断言/命令，或能逐条对照的要点]
+2. [具体练习]。检查方式：[同上]
 
 选做（0-3 个，可不写；可以引入新概念，但每道附「线索 + 官方文档入口」，不入积压）：
 3. [可选练习]
+
+> 参考答案：`_lathe/solutions.md` 的「Part N」（先自己做完再看）
 
 ## 来源
 

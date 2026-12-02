@@ -32,6 +32,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -80,16 +81,58 @@ def tutorial_legacy(path: Path) -> bool:
 
 
 def verified_part(path: Path) -> bool:
-    """当前布局的 verify-result 若把该 part 记为 passed，则不再要求未验证横幅。"""
+    """当前布局的 verify-result 若把该 part 记为 passed，且该 part 之后没被改过，才不再要求横幅。
+
+    口径与 list.md 的「内容变更检测」一致：part mtime 晚于 checked_at 即视为过期。
+    """
     try:
         layout = resolve_layout(path.parent)
         data = json.loads(layout.verify_result_path.read_text(encoding="utf-8"))
-        return any(
-            item.get("part") == path.name and item.get("status") == "passed"
-            for item in data.get("parts", [])
-        )
     except Exception:
         return False
+    checked = data.get("checked_at")
+    if checked:
+        try:
+            stamp = datetime.fromisoformat(str(checked).replace("Z", "+00:00")).timestamp()
+            if path.stat().st_mtime > stamp + 1:
+                return False
+        except Exception:
+            pass
+    return any(
+        item.get("part") == path.name and item.get("status") == "passed"
+        for item in data.get("parts", [])
+    )
+
+
+def exercise_items(text: str) -> list:
+    """把 `## 练习` 拆成逐题条目：{n, optional, text}。
+
+    兼容两种选做写法：`**选做（默认不做）**` 分节，以及 `5. （选做）…` 行内标注。
+    """
+    body = section(text, "练习")
+    if not body:
+        return []
+    items: list = []
+    mode = "mandatory"
+    cur = None
+    for raw in body.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if re.match(r"^\*{0,2}选做", line):
+            mode = "optional"
+            continue
+        match = re.match(r"^(\d+)[.、]\s*(.+)$", line)
+        if match:
+            if cur is not None:
+                items.append(cur)
+            optional = mode == "optional" or "（选做）" in match.group(2) or "(选做)" in match.group(2)
+            cur = {"n": int(match.group(1)), "optional": optional, "text": match.group(2)}
+        elif cur is not None:
+            cur["text"] += "\n" + line
+    if cur is not None:
+        items.append(cur)
+    return items
 
 
 def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
@@ -238,6 +281,30 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
         for item in re.findall(r"^\d+\.\s.*$", optional, flags=re.MULTILINE):
             if "http" not in item and "](" not in item:
                 warnings.append(f"选做练习缺少官方文档入口：{item[:40]}…")
+
+        # 0.7.2 起：数量与逐题「检查方式」硬校验；更早版本写成的内容降级为提示。
+        version_tuple = tuple(int(x) for x in re.findall(r"\d+", write_version(path))[:3])
+        modern = version_tuple >= (0, 7, 2)
+        new_sink = errors if (modern and not legacy) else notes
+        items = exercise_items(text)
+        if items:
+            must = [i for i in items if not i["optional"]]
+            opt = [i for i in items if i["optional"]]
+            if modern and not legacy:
+                if not 3 <= len(must) <= 5:
+                    new_sink.append(f"必做练习 {len(must)} 道（应为 3-5 道）")
+                if len(opt) > 3:
+                    new_sink.append(f"选做练习 {len(opt)} 道（上限 3 道）")
+                if len(items) > 8:
+                    new_sink.append(f"练习共 {len(items)} 道（上限 8 道）")
+                missing = [str(idx) for idx, i in enumerate(must, start=1) if "检查方式" not in i["text"]]
+                if missing:
+                    new_sink.append("必做练习第 %s 道缺少「检查方式：」" % "、".join(missing))
+            elif not legacy:
+                notes.append(
+                    "练习数量与逐题检查方式未校验：该部分由 v%s 写成（<0.7.2）"
+                    % (write_version(path) or "未知")
+                )
 
     if text.count("[!ASIDE]") > 2:
         warnings.append(f"ASIDE {text.count('[!ASIDE]')} 个，超过每部分 2 个")

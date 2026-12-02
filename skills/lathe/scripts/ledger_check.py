@@ -42,6 +42,7 @@ NEW_SUPPORT = {
     "knowledge-points.md",
     "research.md",
     "interview.md",
+    "solutions.md",
     "verify-result.json",
     "verify-workspace",
     "assets",
@@ -52,6 +53,7 @@ LEGACY_ROOT = {
     "research.md",
     "verify-result.json",
     "interview.md",
+    "solutions.md",
     ".lathe-verify",
 }
 

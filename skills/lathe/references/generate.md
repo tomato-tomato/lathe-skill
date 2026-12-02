@@ -22,7 +22,7 @@
 6. **建立完整知识点池与叙事大纲。** 根据主题、目标、研究结果和清单策略，先形成覆盖完整学习目标的知识点集合，按学习依赖和推荐顺序逐行写入 canonical 表（**行序就是默认选点顺序**）。再写 2–12 项 `course_plan` 作为叙事大纲；每个大纲项只含 part、标题、目标、前置，**不写任何知识点 ID，也不把点分配到 Part**。
 7. **选择 part-01。** 按 knowledge-ledger.md 的优先级与 writing-core.md 的配额，从**全池**选出 part-01；候选不足 4 时不凑数，地基/承接按各自额度。选点依据要写进计划：用户目标、知识画像、本次可交付的代码里程碑、池中行序、到期承诺。若导入条目备注含 `深度=做/讲/知`，保留该深度并按 writing-core.md 的三档标准写作；`知` 优先 `mergeable` 或 `foundation`，不要自动升格为完整构建章。其余点保持 `planned`，本次新增/承诺装不下的可改 `queued`；不要塞进 `next_hook`。
 8. **写前确认。** 展示完整 `course_plan` 叙事大纲、清单归一化/去重结果、part-01 选点与**选点依据**、未选候选及原因、章数与闸门结果，等待用户确认。生成时不可用“直接写”或 `--no-confirm` 跳过。
-9. **写入新布局。** 创建 `_lathe/`，写根目录 `part-01.md`、`_lathe/metadata.json` 与 `_lathe/knowledge-points.md`（七列）；正文按 writing-core.md 结构，在 H1 后插入未验证横幅，写清结束状态、下一部分起始状态、非目标、练习承接和未选候选。不得回写或预写其他 Part。
+9. **写入新布局。** 创建 `_lathe/`，写根目录 `part-01.md`、`_lathe/metadata.json`、`_lathe/knowledge-points.md`（七列）与 `_lathe/solutions.md`（Part 1 答案分段）；正文按 writing-core.md 结构，在 H1 后插入未验证横幅，写清结束状态、下一部分起始状态、非目标、练习承接和未选候选。不得回写或预写其他 Part。
 10. **自检与试跑。** 文件落盘后执行 writing-core.md 的两轮自检，并运行 `part_lint.py`、`trial_run.py --run`、`ledger_check.py <COURSE_DIR> --receipt part-01.md --structure` 和 `--continuity`。命令都传课程根目录；失败先修再交付。
 11. **登记位置。** 保存到非默认基础目录时登记 `tutorial_paths[slug]`；默认基础目录无需重复登记。
 12. **询问是否验证。** 文件落盘、两轮自检与交付前试跑都通过后，用一条消息询问，**不要自动执行**：「教程已生成并通过交付前试跑。要现在跑一次端到端验证吗？`[Y/n]`」
@@ -99,7 +99,8 @@
 ├── part-01.md
 └── _lathe/
     ├── metadata.json
-    └── knowledge-points.md
+    ├── knowledge-points.md
+    └── solutions.md
 ```
 
 没有研究归档、验证结果或面试文档时不要预建空文件。
@@ -113,6 +114,10 @@
 使用 knowledge-ledger.md 的固定标题、进度行、六态统计和唯一连续七列表。**表头、列顺序与示例只在 knowledge-ledger.md §2 维护，本文件不重复**；生成时按该节渲染，数据行写完后重建进度与六态缓存。
 
 part-01 已讲点写 `taught` + `at:`；本次装不下的点写 `queued` 或保持 `planned`；重复点保留为 `duplicate`。外部导入条目在备注按 knowledge-ledger.md 写结构化 `用户原文=…；深度=…；标记=…；原编号=…；个人掌握=…`，不得把完成度写成 `taught`。
+
+### `_lathe/solutions.md`
+
+按 `references/solutions.md` 写 Part 1 答案分段：每道必做四件套（思路 / 参考实现 / 常见错法 / 自检），选做只给思路与入口。结构与示例只在 solutions.md 维护，本文件不重复。正文 `## 练习` 末尾只放指针行，**答案不进正文**。
 
 ## 开头、结尾与练习
 
@@ -133,6 +138,7 @@ part-01 已讲点写 `taught` + `at:`；本次装不下的点写 `queued` 或保
 随后粘贴覆盖回执、章数、试跑与账本检查结果，并报告：
 
 - 教程路径与 `part-01.md`；
+- 答案文档路径（`_lathe/solutions.md`）与本次新增的 Part 分段；
 - 本次顺延/去重/用户处置；
 - 验证结果（按步骤 12 的实际执行写）：`验证：已通过（mode=full，N/N 检查点）` / `验证：未通过（part-01 第 k 步：<错误摘要>）` / `验证：跳过（缺 <工具>）` / `状态：未验证（按你的选择跳过），可运行 /lathe 验证 <slug>`；
 - `/lathe 续写 <slug>`、`/lathe 提问 <slug> part-01.md`；
