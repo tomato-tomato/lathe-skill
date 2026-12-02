@@ -139,7 +139,7 @@ AI 会引导你完成：确认保存位置与知识画像 → 锁定工具版本
 
 | 操作 | 命令 | 功能 | 写入文件 |
 |------|------|------|----------|
-| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`、`_lathe/solutions.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
+| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`、`solutions.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
 | **续写教程** | `/lathe 续写\|extend <slug> [指导]` | 为已有教程添加下一部分（**该教程已有面试文档时会自动同步本部分**） | 根目录 `part-NN.md`，更新当前布局的 metadata 与知识表；已有面试文档时追加一个分段 |
 | **收尾完结** | `/lathe 续写 收尾 <slug>` | 生成总结部分并完结课程（`status` 置为 `completed`） | 总结 `part-NN.md`，更新当前布局的 metadata 与知识表 |
 | **复习教程** | `/lathe 复习\|review <slug>` | 生成复习材料（不改变课程方向与状态） | 根目录 `part-NN-review.md`，更新当前布局的 metadata |
@@ -251,12 +251,12 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 ```
 ~/others/lathe_tutorials/          ← 默认教程基础目录
 ├── <slug>/                        ← 每个教程一个子目录（也可位于其他已登记目录）
-│   ├── part-01.md                 ← 第一部分；课程根目录只放 part-*.md
+│   ├── part-01.md                 ← 第一部分；课程根目录只放 part-*.md 与 solutions.md
 │   ├── part-02.md                 ← 第二部分（由 /lathe 续写 添加）
+│   ├── solutions.md               ← 参考答案（按 Part 累积，生成/续写追加）
 │   └── _lathe/                    ← 课程辅助文件
 │       ├── metadata.json          ← 教程索引
 │       ├── knowledge-points.md    ← 可编辑的固定七列知识表
-│       ├── solutions.md           ← 参考答案（按 Part 累积，生成/续写追加）
 │       ├── research.md            ← 按需：接口/线程归档与勘误
 │       ├── verify-result.json     ← 按需：验证结果
 │       ├── interview.md           ← 按需：未配置外部面试路径时的 fallback
@@ -348,7 +348,7 @@ AI 在内部完成预检（选择控制性示例、确定章节结构与 Part �
 > **写前计划确认（生成时总会有这一轮）：** 研究之后、动笔之前，AI 把 2–12 项 Part 级叙事大纲、完整知识点池的归一化/去重结果、part-01 选点与选点依据、未选候选和章数发给你确认；你回复「可以」或改完计划后才开始写。这一轮不能用「直接写」跳过。确认后的每个点写入 `_lathe/knowledge-points.md`：**表内行序就是默认选点顺序**，所有未讲点先保持 `planned`，本次装不下的可标 `queued`；不写 `计划 Part`。
 
 **8. 存储教程**
-将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json`、`_lathe/knowledge-points.md` 与 `_lathe/solutions.md`（Part 1 的参考答案，见[答案文档](#_lathe-solutionsmd答案文档)）。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
+将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json`、`_lathe/knowledge-points.md` 与 `solutions.md`（Part 1 的参考答案，见[答案文档](#solutionsmd答案文档)）。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
 
 > 知识表：`~/others/lathe_tutorials/raft-go/_lathe/knowledge-points.md`
 > 进度：已完成 5 / 计划内 38（13%）；queued 2；下一项 Part 2「Leader 选举」
@@ -1328,9 +1328,9 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 
 > **旧课程兼容：** 根目录旧 metadata 判定出的课程继续在根目录原地维护 `syllabus.json`，保持 JSON 格式和未知字段。它不会自动转换为 `_lathe/knowledge-points.md`；缺账本时仅在下一次写操作中先推断、展示并确认，再原地回填。
 
-### `_lathe/solutions.md`（答案文档）
+### `solutions.md`（答案文档）
 
-生成或续写每个常规 Part 时，同步把该部分的参考答案追加到这一个文件里（legacy 课程放根目录 `solutions.md`）。**一个课程一个文件**，不按 Part 拆多个文件。
+生成或续写每个常规 Part 时，同步把该部分的参考答案追加到这一个文件里（放在课程根目录，与 `part-NN.md` 平级）。**一个课程一个文件**，不按 Part 拆多个文件。
 
 ```markdown
 # <课程标题> 参考答案
@@ -1428,7 +1428,7 @@ python3 <技能目录>/scripts/ledger_check.py <教程目录> --structure    # �
 选做（0-3 个，可不写；可以引入新概念，但每道附「线索 + 官方文档入口」，不入积压）：
 3. [可选练习]
 
-> 参考答案：`_lathe/solutions.md` 的「Part N」（先自己做完再看）
+> 参考答案：`solutions.md` 的「Part N」（先自己做完再看）
 
 ## 来源
 

@@ -119,9 +119,9 @@ id 只能取以上十个。跨场景时选最强主锚点。
 
 ## 课程目录契约
 
-新课程根目录只允许 `part-NN.md` 与 `part-NN-review.md`；其他文件全部收进 `_lathe/`。
+新课程根目录只允许 `part-NN.md`、`part-NN-review.md` 与 `solutions.md`；其他文件全部收进 `_lathe/`。
 
-`_lathe/` 允许：`metadata.json`、`knowledge-points.md`、`research.md`、`interview.md`、`solutions.md`、`verify-result.json`、`verify-workspace/`、`assets/`。越界文件用 `ledger_check.py <COURSE_DIR> --structure` 检查；默认只警告，建议移到 `_lathe/assets/` 或课程外。
+`_lathe/` 允许：`metadata.json`、`knowledge-points.md`、`research.md`、`interview.md`、`verify-result.json`、`verify-workspace/`、`assets/`。越界文件用 `ledger_check.py <COURSE_DIR> --structure` 检查；默认只警告，建议移到 `_lathe/assets/` 或课程外。
 
 legacy 课程保留根目录旧布局，不自动迁移；用户明确要求整理时再迁移。
 

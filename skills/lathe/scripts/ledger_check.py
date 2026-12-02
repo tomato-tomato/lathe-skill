@@ -42,7 +42,6 @@ NEW_SUPPORT = {
     "knowledge-points.md",
     "research.md",
     "interview.md",
-    "solutions.md",
     "verify-result.json",
     "verify-workspace",
     "assets",
@@ -203,7 +202,9 @@ def check_structure(root: Path, layout: Any, warnings: List[str]) -> None:
                 continue
             if child.name == "_lathe" and child.is_dir():
                 continue
-            if child.is_file() and NEW_PART_FILE.fullmatch(child.name):
+            if child.is_file() and (
+                NEW_PART_FILE.fullmatch(child.name) or child.name == "solutions.md"
+            ):
                 continue
             warnings.append(
                 "结构：根目录有非课程文件 %s；请移到 _lathe/assets/ 或课程外" % child.name
