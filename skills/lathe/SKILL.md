@@ -61,13 +61,14 @@ Lathe 管理动手实践型教程。写作质量以 `references/writing-core.md`
 | [references/writing-core.md](references/writing-core.md) | 教程结构、构建/地基/承接配额、做/讲/知深度、总章上限、研究与自检 | 生成、续写、收尾、复习；面试仅取研究预算与事实不变量 |
 | [references/knowledge-ledger.md](references/knowledge-ledger.md) | 双布局、canonical 知识表、固定七列、六态、行序与选点优先级、确认/回执、承诺、软收尾与迁移 | 生成、续写、收尾 |
 | [references/solutions.md](references/solutions.md) | 答案文档 `solutions.md` 的位置、分段结构、幂等追加、与正文指针的分工 | 生成、续写（写答案分段时） |
+| [references/init.md](references/init.md) | 初始化部分 `part-00.md`：何时写、内容边界、读者起点、不参与验证/复习/面试 | 生成需要写 `part-00.md` 时 |
 | [references/metadata.md](references/metadata.md) | metadata、Part 级叙事大纲、知识画像、continuity 缓存、双布局与自愈 | 新建或写回 metadata、解析布局、自愈 |
 | [references/style-benchmarks.md](references/style-benchmarks.md) | 标杆作者写法 | 只有需要理解锚点手法时 |
 | [references/finish.md](references/finish.md) | 收尾：剩余点、未学完提示、总结七节与写回 | 收尾操作；常规续写不读 |
 
 最小加载集：
 
-- 生成：`generate.md` + `writing-core.md` + `knowledge-ledger.md` + `metadata.md` + `assets/metadata.template.json`（仅新建 metadata 时）；非默认 voice 才读 `voice.md`；带面试 token 才读 `interview.md`；**写答案分段时读 `solutions.md`**；用户同意生成后验证时再读 `verify.md`。
+- 生成：`generate.md` + `writing-core.md` + `knowledge-ledger.md` + `metadata.md` + `assets/metadata.template.json`（仅新建 metadata 时）；非默认 voice 才读 `voice.md`；带面试 token 才读 `interview.md`；**写答案分段时读 `solutions.md`**；课程需要读者先有项目骨架、写 `part-00.md` 时读 `init.md`；用户同意生成后验证时再读 `verify.md`。
 - 续写：`extend.md` + 上述三个共享规范；已有或请求面试文档时加 `interview.md`；**写答案分段时读 `solutions.md`**。
 - 收尾：`finish.md` + 课程 metadata/知识事实源；先读剩余点，再按需加载 `writing-core.md`、`knowledge-ledger.md` 与必要正文。常规续写不读 `finish.md`。
 - 复习、面试、验证、提问、标签、扫描、列表按各模块声明加载；保留这些模块尚未迁移的兼容读法，不把它们反向当成当前写入规范。
@@ -108,7 +109,7 @@ id 只能取以上十个。跨场景时选最强主锚点。
 - 参数是已有目录时直接操作该目录，不登记配置；末级目录名作为 slug。
 - 扫描与枚举跳过点号开头的目录。
 
-`<COURSE_DIR>` 指解析后的课程根目录。正文始终是 `<COURSE_DIR>/part-*.md`。辅助布局由 metadata 位置一次性确定：
+`<COURSE_DIR>` 指解析后的课程根目录。正文始终是 `<COURSE_DIR>/part-*.md`（含可选的初始化部分 `part-00.md`；它不属于 `parts`）。辅助布局由 metadata 位置一次性确定：
 
 | 布局 | 判定 | knowledge / research / verify |
 |---|---|---|
@@ -119,11 +120,13 @@ id 只能取以上十个。跨场景时选最强主锚点。
 
 ## 课程目录契约
 
-新课程根目录只允许 `part-NN.md`、`part-NN-review.md` 与 `solutions.md`；其他文件全部收进 `_lathe/`。
+新课程根目录只允许 `part-NN.md`、`part-NN-review.md`、`solutions.md` 与可选的 `part-00.md`（初始化部分，见 `init.md`）；其他文件全部收进 `_lathe/`。
 
 `_lathe/` 允许：`metadata.json`、`knowledge-points.md`、`research.md`、`interview.md`、`verify-result.json`、`verify-workspace/`、`assets/`。越界文件用 `ledger_check.py <COURSE_DIR> --structure` 检查；默认只警告，建议移到 `_lathe/assets/` 或课程外。
 
 legacy 课程保留根目录旧布局，不自动迁移；用户明确要求整理时再迁移。
+
+**不得替读者写项目代码：** 生成与续写只写课程文件；不得在 `local_project_path`、`repo` 或任何用户项目目录里创建、写入或执行教程代码。需要读者先有项目骨架时写 `part-00.md`（只写文档、不执行，见 `init.md`）；试跑只在 `trial_run.py` 的临时目录，验证只在 `_lathe/verify-workspace/`。
 
 ## 面试文档路径
 

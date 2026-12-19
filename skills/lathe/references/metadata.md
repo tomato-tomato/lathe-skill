@@ -18,7 +18,7 @@ description: Lathe 0.7.1 metadata 完整结构、Part 级叙事大纲、continui
 | 新课程 | `_lathe/metadata.json` | `_lathe/knowledge-points.md` | `_lathe/research.md` | `_lathe/verify-result.json` | `_lathe/verify-workspace/` |
 | 0.6.0 legacy | `metadata.json` | `syllabus.json` | `research.md` | `verify-result.json` | `.lathe-verify/` |
 
-正文 `part-*.md` 留在课程根目录。新课程根目录只允许 `part-NN.md` / `part-NN-review.md`；辅助文件全部在 `_lathe/`，允许 `metadata.json`、`knowledge-points.md`、`research.md`、`interview.md`、`verify-result.json`、`verify-workspace/`、`assets/`。越界文件由 `ledger_check.py --structure` 警告，建议移到 `_lathe/assets/` 或课程外；legacy 保持根目录旧布局，不自动迁移。不要按文件存在与否逐个回退：判定新布局后只查 `_lathe/`，判定 legacy 后只查根目录。两处 metadata 同时存在，或辅助文件跨布局混放，均报告冲突并停止写入。旧课程始终原地兼容，不迁移、不创建 `_lathe/`。
+正文 `part-*.md` 留在课程根目录。新课程根目录只允许 `part-NN.md` / `part-NN-review.md` / `solutions.md` / 可选的 `part-00.md`（初始化部分）；辅助文件全部在 `_lathe/`，允许 `metadata.json`、`knowledge-points.md`、`research.md`、`interview.md`、`verify-result.json`、`verify-workspace/`、`assets/`。越界文件由 `ledger_check.py --structure` 警告，建议移到 `_lathe/assets/` 或课程外；legacy 保持根目录旧布局，不自动迁移。不要按文件存在与否逐个回退：判定新布局后只查 `_lathe/`，判定 legacy 后只查根目录。两处 metadata 同时存在，或辅助文件跨布局混放，均报告冲突并停止写入。旧课程始终原地兼容，不迁移、不创建 `_lathe/`。
 
 ---
 
@@ -39,7 +39,7 @@ description: Lathe 0.7.1 metadata 完整结构、Part 级叙事大纲、continui
 | `lathe_version` | 每次写回更新为当前技能版本 |
 | `goal` | 生成时确认；收尾按它判断目标是否达成 |
 | `status` | 使用 SKILL.md 状态机；新建写 `unverified`。`completed` 允许仍有未学完的 `planned` / `queued`，但总结必须写「未学完」提示；续写会重新开放为 `unverified` |
-| `parts` | 按顺序列课程正文与复习材料文件名 |
+| `parts` | 按顺序列课程正文与复习材料文件名（**不含**初始化部分 `part-00.md` 与答案文档 `solutions.md`） |
 | `experience_level` | 通用编程经验：没写过/只会照抄（`novice`）/ 会基础语法（`beginner`）/ 能独立写小项目（`intermediate`）/ 能维护生产项目（`advanced`）/ 能设计系统或教别人（`expert`）；旧值 `familiar` 按 `intermediate`、`experienced` 按 `advanced` 读取。续写沿用 |
 | `topic_novelty` | 全新领域（`new`）/ 有相邻经验（`adjacent`）/ 已经熟悉（`familiar`）；驱动写作与研究预算；与读者掌握度分开 |
 | `learner_profile` | **可选**的项目知识画像：`domains`、`assumed_knowledge`、`term_explanation`。缺失时按 `experience_level` 推断（`topic_novelty` 只影响地基/研究），不强制补问 |

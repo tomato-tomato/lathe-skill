@@ -79,6 +79,7 @@ skills-download/
         ├── writing-core.md          ← 写作核心（共享：结构/配额矩阵/标注/不变量/研究纪律）
         ├── knowledge-ledger.md      ← 知识表（共享：七列/六态/池选点/配额/兼容）
         ├── solutions.md             ← 答案文档（共享：分段结构/幂等追加/与正文指针分工）
+        ├── init.md                  ← 初始化部分（共享：part-00.md 内容边界/读者起点/不参与验证）
         ├── metadata.md              ← metadata 规范（共享：字段/continuity/course_plan/双布局/自愈）
         ├── style-benchmarks.md      ← 风格标杆（共享：仅生成时选定主锚点）
         ├── generate.md              ← 生成教程模块
@@ -139,7 +140,7 @@ AI 会引导你完成：确认保存位置与知识画像 → 锁定工具版本
 
 | 操作 | 命令 | 功能 | 写入文件 |
 |------|------|------|----------|
-| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`、`solutions.md`；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
+| **生成教程** | `/lathe <主题>` | 生成教程的第一部分；落盘并试跑通过后会问你是否立即验证 | 根目录 `part-01.md`，以及 `_lathe/metadata.json`、`_lathe/knowledge-points.md`、`solutions.md`；课程需要读者先建项目时另写 `part-00.md`（初始化部分，只写文档不执行）；非默认位置才登记 config；同意立即验证时另写 `_lathe/verify-result.json` 与 `_lathe/verify-workspace/` |
 | **续写教程** | `/lathe 续写\|extend <slug> [指导]` | 为已有教程添加下一部分（**该教程已有面试文档时会自动同步本部分**） | 根目录 `part-NN.md`，更新当前布局的 metadata 与知识表；已有面试文档时追加一个分段 |
 | **收尾完结** | `/lathe 续写 收尾 <slug>` | 生成总结部分并完结课程（`status` 置为 `completed`） | 总结 `part-NN.md`，更新当前布局的 metadata 与知识表 |
 | **复习教程** | `/lathe 复习\|review <slug>` | 生成复习材料（不改变课程方向与状态） | 根目录 `part-NN-review.md`，更新当前布局的 metadata |
@@ -251,7 +252,8 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
 ```
 ~/others/lathe_tutorials/          ← 默认教程基础目录
 ├── <slug>/                        ← 每个教程一个子目录（也可位于其他已登记目录）
-│   ├── part-01.md                 ← 第一部分；课程根目录只放 part-*.md 与 solutions.md
+│   ├── part-00.md                 ← 可选：初始化部分（环境/项目骨架，不是教学部分）
+│   ├── part-01.md                 ← 第一部分；课程根目录只放 part-*.md、solutions.md 与可选的 part-00.md
 │   ├── part-02.md                 ← 第二部分（由 /lathe 续写 添加）
 │   ├── solutions.md               ← 参考答案（按 Part 累积，生成/续写追加）
 │   └── _lathe/                    ← 课程辅助文件
@@ -266,7 +268,7 @@ echo '{"tutorials_base_path": "~/my-tutorials", "tutorial_paths": {}}' > ~/.lath
     └── <名称>.md                  ← voice 规范文件
 ```
 
-`research.md`、`verify-result.json`、`interview.md`、`assets/` 和 `verify-workspace/` 都是按需创建，不会预建空文件；`solutions.md` 在第一次生成时随 part-01 一起创建，之后每个 Part 追加一段。
+`research.md`、`verify-result.json`、`interview.md`、`assets/` 和 `verify-workspace/` 都是按需创建，不会预建空文件；`solutions.md` 在第一次生成时随 part-01 一起创建，之后每个 Part 追加一段；`part-00.md` 仅在课程需要读者先建项目骨架时由生成写出（见[初始化部分](#part-00md初始化部分)）。
 
 > 注意：技能包里的 `lathe/assets/` 是**全局模板目录**（目前是 `metadata.template.json`）；课程里的 `_lathe/assets/` 是**该课程自己的素材目录**。两者不是同一个目录，课程素材不要写进技能包。
 
@@ -348,7 +350,7 @@ AI 在内部完成预检（选择控制性示例、确定章节结构与 Part �
 > **写前计划确认（生成时总会有这一轮）：** 研究之后、动笔之前，AI 把 2–12 项 Part 级叙事大纲、完整知识点池的归一化/去重结果、part-01 选点与选点依据、未选候选和章数发给你确认；你回复「可以」或改完计划后才开始写。这一轮不能用「直接写」跳过。确认后的每个点写入 `_lathe/knowledge-points.md`：**表内行序就是默认选点顺序**，所有未讲点先保持 `planned`，本次装不下的可标 `queued`；不写 `计划 Part`。
 
 **8. 存储教程**
-将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json`、`_lathe/knowledge-points.md` 与 `solutions.md`（Part 1 的参考答案，见[答案文档](#solutionsmd答案文档)）。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
+将 `part-01.md` 写在课程根目录，并创建 `_lathe/metadata.json`、`_lathe/knowledge-points.md` 与 `solutions.md`（Part 1 的参考答案，见[答案文档](#solutionsmd答案文档)）。课程需要读者先有项目骨架时，按[初始化部分](#part-00md初始化部分)另写 `part-00.md`（只写文档、不执行；不含任何 part-01 的教学代码）。只有保存到非默认基础目录时，才在 `~/.lathe/config.json` 的 `tutorial_paths` 中登记位置。交付开头会给出知识表路径、进度和**覆盖回执**：
 
 > 知识表：`~/others/lathe_tutorials/raft-go/_lathe/knowledge-points.md`
 > 进度：已完成 5 / 计划内 38（13%）；queued 2；下一项 Part 2「Leader 选举」
@@ -526,7 +528,7 @@ python3 <技能目录>/scripts/ledger_check.py <课程根目录> --finish --rece
 
 **读取成本（v0.6.0 起采用两段式）**：正文不再整篇读入——第 1 段只取**骨架**（标题行、四个契约行、`你将构建什么` / `检查点` / `目标达成回顾` / `接下来` 四节全文、其余小节标题后 3 行），第 2 段只为「代表性片段」**定点读取**。骨架无法说明内容、关键数字不在缓存与检查点里、或摘录和原文对不上时，必须回读整节。**兜底是刚性的：不跑 `part_lint.py --kind review` 的摘录保真校验，就不使用两段式读取，宁可全读。**
 
-复习按 metadata 位置读取当前布局的知识表、`continuity`，以及 research 中允许的接口、线程和勘误归档；知识点覆盖只以知识表为准。复习材料计入 `parts` 但不参与验证（`/lathe 验证` 会跳过 `-review` 文件），也**不写验证状态横幅**，`/lathe 列表` 中标注 *（复习）*。
+复习按 metadata 位置读取当前布局的知识表、`continuity`，以及 research 中允许的接口、线程和勘误归档；知识点覆盖只以知识表为准。复习材料计入 `parts` 但不参与验证（`/lathe 验证` 会跳过 `-review` 文件），也**不写验证状态横幅**，`/lathe 列表` 中标注 *（复习）*。初始化部分 `part-00.md` 不是常规部分，不进入复习覆盖，也不参与验证。
 
 ---
 
@@ -1356,6 +1358,16 @@ AI：已保存到 ~/others/lathe_tutorials/voices/socratic.md。
 - **正文不放答案**：`## 练习` 只写题面与每道必做的 `检查方式：`，末尾一行指针指向这里。
 - **不参与其它链路**：不进 `parts`、不写 `part_versions`、不被验证执行、不计入列表的部分数、不进知识表。
 - 正文的练习数量（必做 3-5 / 选做 0-3 / 总 ≤8）与**逐题 `检查方式：`**由 `part_lint.py` 校验；缺项会直接报错。
+
+### `part-00.md`（初始化部分）
+
+课程要求读者在 `part-01` 之前先有一个**项目骨架或环境**（框架脚手架、工具链、外部服务、本地 mock）时，生成阶段会另写一个可选的 `part-00.md`。它**不是教学部分**——不计入 `parts`、不占知识点配额、不参与验证/复习/面试/收尾。
+
+- **只写读者起点**：安装工具、创建项目骨架、装依赖、配置文件、本地 mock、跑通一条自检命令。
+- **不得包含任何 part-01 及之后的教学代码**：`part-NN.md` 中「新建文件 / 整份替换」的目标文件，除了脚手架模板自带的以外不应存在。
+- **生成时只写文档、不执行**：生成/续写阶段不会在 `local_project_path`、`repo` 或任何用户项目目录里创建、写入或执行教程代码；若你明确要求生成时把项目建好，最多只到「初始化完成态」。
+- **`part-01.md` 的「前置条件」写清读者起点**：项目里已有什么、尚无本部分要新建的哪些文件。
+- 不写 `## 检查点` / `## 练习` / `## 来源` / 四个契约行 / 验证状态横幅；`part_lint.py` 会把 `part-00.md` 自动识别为初始化部分（`--kind init`），只查 H1 与代码块通用项。
 
 ### 检查脚本（`skills/lathe/scripts/`）
 

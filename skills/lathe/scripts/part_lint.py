@@ -17,6 +17,8 @@
   是否覆盖全部常规部分、H1 格式、教学标注，并逐块校验「摘录保真」
   （每个围栏块必须是同目录某个常规部分原文的连续子串——这是「复习可以只定点读取」的前提）；
   不查验证横幅与教程结构。
+  `--kind init`（或文件名为 `part-00.md` 自动判定）按初始化部分检查：只查 H1 与代码块通用项，
+  不要求教学小节、验证横幅、练习与来源（它不属于 parts，不参与验证/复习/面试）。
 最后一行打印构建章节数，供覆盖回执的「实写 N 章」使用。
 
 **只检查本次新写/改动的部分。** 教程 `metadata.json` 的 `lathe_version` 低于 0.6.0 时，
@@ -156,14 +158,19 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
     normalized = [normalize_heading(h) for h in heads]
     if kind == "auto":
         has_checkpoint = any(h.startswith("检查点") for h in normalized)
-        kind = "review" if "-review" in path.name else ("regular" if has_checkpoint else "finish")
+        if path.name == "part-00.md":
+            kind = "init"
+        else:
+            kind = "review" if "-review" in path.name else ("regular" if has_checkpoint else "finish")
     if kind == "finish":
         notes.append("按总结部分（finish）结构检查：七节齐全、不含检查点/契约行/横幅")
+    if kind == "init":
+        notes.append("按初始化部分（init）结构检查：只查 H1 与代码块通用项，不要求教学小节、验证横幅、练习与来源")
     number = part_number(path.name)
 
     if not text.lstrip().startswith("# "):
         errors.append("第一行必须是一级标题 `# `")
-    if kind not in ("review", "finish") and "lathe:verify-status:start" not in text and not verified_part(path):
+    if kind not in ("review", "finish", "init") and "lathe:verify-status:start" not in text and not verified_part(path):
         warnings.append("缺少验证状态横幅（新写的 part 必须在 H1 后插入未验证横幅）")
 
     if kind == "regular":
@@ -223,7 +230,11 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
             warnings.append("复习材料的 H1 应为「# 复习：<教程标题>（截至 part-NN）」")
         if re.search(r"part-\d+-review", first):
             errors.append("H1 的「截至 part-NN」只能取最后的常规部分，不能取复习部分")
-        regs = sorted(f.name for f in path.parent.glob("part-*.md") if "-review" not in f.name)
+        regs = sorted(
+            f.name
+            for f in path.parent.glob("part-*.md")
+            if "-review" not in f.name and part_number(f.name) > 0
+        )
         want = {m.group(1).lstrip("0") or "0" for n in regs for m in [re.search(r"part-(\d+)\.md", n)] if m}
         covered = {c.lstrip("0") or "0" for c in re.findall(r"^###\s*part-(\d+)", text, flags=re.MULTILINE)}
         if want and not want <= covered:
@@ -235,7 +246,7 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
         # 摘录保真：每个围栏块必须是某个常规部分原文的连续子串
         sources = {f.name: f.read_text(encoding="utf-8")
                    for f in sorted(path.parent.glob("part-*.md"))
-                   if f.name != path.name and "-review" not in f.name}
+                   if f.name != path.name and "-review" not in f.name and part_number(f.name) > 0}
         lost = []
         for b in code_blocks(text):
             body = b["body"].strip()
@@ -262,12 +273,15 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
             n = len(b["body"].splitlines())
             if n > 120:
                 notes.append(f"{where}：runnable 块 {n} 行（超过约 100-120 行的观察值）——可按文件/逻辑段分段呈现，不裁内容；这不是上限")
-    if "fragment" in types and "runnable" not in types and "## 检查点" not in text:
+    if kind != "init" and "fragment" in types and "runnable" not in types and "## 检查点" not in text:
         errors.append("有 fragment 但没有覆盖最终状态的 runnable 块或检查点")
     if "exercise" in types and not re.search(r"参考答案|检查方式", text):
         errors.append("有 exercise 块但全文没有「参考答案」或「检查方式」")
 
     exercises = section(text, "练习")
+    if kind == "init" and exercises:
+        warnings.append("初始化部分不应有 ## 练习（它不是教学部分）")
+        exercises = ""
     if exercises:
         sink = notes if legacy else errors
         mandatory = exercises.split("选做", 1)[0]
@@ -344,7 +358,7 @@ def lint(path: Path, kind: str, force_legacy: bool = False) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Lathe 单个 part 静态检查")
     ap.add_argument("part")
-    ap.add_argument("--kind", choices=("auto", "regular", "finish", "review"), default="auto")
+    ap.add_argument("--kind", choices=("auto", "regular", "finish", "review", "init"), default="auto")
     ap.add_argument("--legacy", action="store_true",
                     help="按 0.6.0 之前的规则检查（档 3 积压 ID 与练习上限两条降级为提示）")
     args = ap.parse_args()

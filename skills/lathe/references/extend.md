@@ -11,6 +11,7 @@
 - 每次只新增一个 `part-NN.md`；不写 `index.md`，不回改任何已消费的旧 part。
 - 常规 Part 按 writing-core.md 的**构建/地基/承接配额**与总章上限；候选不足 4 时不凑数。
 - 新课程辅助文件只写 `_lathe/`；legacy 全部原地读写，不迁移，不创建另一套布局。
+- **不得在 `local_project_path`、`repo` 或任何用户项目目录里创建、写入或执行教程代码**；续写不新增、不改写 `part-00.md`（初始化部分只属于生成阶段）。
 - 已有面试文档默认同步本次教学 Part；`不同步面试` / `--no-interview` 跳过。收尾不产出面试分段。
 
 ## 常规协议
@@ -173,6 +174,7 @@ metadata 与 ledger 写完后处理：
 
 - 教程侧只新增本次 `part-NN.md`，并原地更新当前布局的 metadata、canonical ledger、`solutions.md` 的本 Part 答案分段与按需 research 归档。
 - 不编辑任何已有 `part-*.md` 正文；接口演进靠新正文与 metadata 记录，不回写历史。
+- 不在 `local_project_path`、`repo` 或用户项目目录里创建、写入或执行教程代码；不新增、不改写 `part-00.md`。
 - 面试文档只追加新分段和对应进度；不得自动改已有分段。
 - 不运行 `/lathe 验证`，不写 verify result，不把交付前试跑当验证。
 - 常规续写不得自行把课程设为 `completed`；continuity 更新不得跳过。收尾见 `finish.md`。
